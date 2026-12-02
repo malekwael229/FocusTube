@@ -459,9 +459,6 @@
   "notificationFocusComplete": {
     "message": "Odaklanma oturumu tamamlandı."
   },
-  "redditAccessTitle": { "message": "Reddit erişimi gerekli" },
-  "redditAccessDescription": { "message": "FocusTube, Reddit akışlarını gizleyebilmek için reddit.com sitesini okuma ve değiştirme iznine ihtiyaç duyar." },
-  "redditAccessGrant": { "message": "Reddit erişimine izin ver" },
   "catalogLanguage": { "message": "tr" },
   "platformReddit": { "message": "Reddit" },
   "modeRedditStrictDescription": { "message": "Akışları açma olmadan gizle" },

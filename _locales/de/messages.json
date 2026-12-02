@@ -459,9 +459,6 @@
   "notificationFocusComplete": {
     "message": "Fokus-Sitzung abgeschlossen."
   },
-  "redditAccessTitle": { "message": "Zugriff auf Reddit erforderlich" },
-  "redditAccessDescription": { "message": "FocusTube braucht die Berechtigung, reddit.com zu lesen und zu ändern, bevor es Reddit-Feeds ausblenden kann." },
-  "redditAccessGrant": { "message": "Zugriff auf Reddit erlauben" },
   "catalogLanguage": { "message": "de" },
   "platformReddit": { "message": "Reddit" },
   "modeRedditStrictDescription": { "message": "Feeds ohne Anzeige ausblenden" },

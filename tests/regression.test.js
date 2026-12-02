@@ -12,6 +12,7 @@ const expectedPlatformScripts = [
   ["*://*.tiktok.com/*", "content-tt.js"],
   ["*://*.facebook.com/*", "content-fb.js"],
   ["*://*.linkedin.com/*", "content-li.js"],
+  ["*://reddit.com/*", "content-rd.js"],
 ];
 
 function assertPerPlatformContentScripts(manifest) {
@@ -23,7 +24,10 @@ function assertPerPlatformContentScripts(manifest) {
     );
 
     assert.ok(entry, `Missing content script entry for ${match}`);
-    assert.deepEqual(entry.matches, [match]);
+    assert.deepEqual(
+      entry.matches,
+      platformScript === "content-rd.js" ? ["*://reddit.com/*", "*://www.reddit.com/*"] : [match],
+    );
     assert.deepEqual(entry.css, ["content.css"]);
     assert.deepEqual(entry.js, ["i18n.js", "content-common.js", platformScript]);
     assert.equal(entry.run_at, "document_start");
@@ -1218,7 +1222,7 @@ const checks = [
     },
   ],
   [
-    "settings replacement and displayed version remain release-gated at 2.6.0",
+    "settings replacement and displayed version remain release-gated at 2.6.1",
     () => {
       const options = read("options.html");
       const changelog = read("CHANGELOG.md");
@@ -1226,10 +1230,10 @@ const checks = [
       const firefoxManifest = readJson("firefox-manifest.json");
 
       assert.match(read("options.js"), /action:\s*["']replaceSettings["']/);
-      assert.match(options, /Version\s+2\.6\.0/);
-      assert.match(options, /data-i18n-args='\["2\.6\.0"\]'/);
-      assert.equal(chromeManifest.version, "2.6.0");
-      assert.equal(firefoxManifest.version, "2.6.0");
+      assert.match(options, /Version\s+2\.6\.1/);
+      assert.match(options, /data-i18n-args='\["2\.6\.1"\]'/);
+      assert.equal(chromeManifest.version, "2.6.1");
+      assert.equal(firefoxManifest.version, "2.6.1");
       assert.match(
         changelog,
         /^##[ \t]+\[Unreleased\][ \t]*\r?$/m,
@@ -1251,8 +1255,8 @@ const checks = [
 
       assert.equal(chromeManifest.manifest_version, 3);
       assert.equal(firefoxManifest.manifest_version, 2);
-      assert.equal(chromeManifest.version, "2.6.0");
-      assert.equal(firefoxManifest.version, "2.6.0");
+      assert.equal(chromeManifest.version, "2.6.1");
+      assert.equal(firefoxManifest.version, "2.6.1");
       assert.deepEqual(chromeManifest.content_security_policy, {
         extension_pages: "script-src 'self'; object-src 'self';",
       });
@@ -1265,7 +1269,6 @@ const checks = [
         "storage",
         "alarms",
         "notifications",
-        "scripting",
       ]);
       const geckoSettings = firefoxManifest.browser_specific_settings.gecko;
       if (geckoSettings.data_collection_permissions) {
@@ -1277,12 +1280,11 @@ const checks = [
       assertPerPlatformContentScripts(chromeManifest);
       assertPerPlatformContentScripts(firefoxManifest);
       const redditOrigins = ["*://reddit.com/*", "*://www.reddit.com/*"];
-      assert.deepEqual(chromeManifest.optional_host_permissions, redditOrigins);
-      assert.deepEqual(firefoxManifest.optional_permissions, redditOrigins);
+      assert.equal(chromeManifest.optional_host_permissions, undefined);
+      assert.equal(firefoxManifest.optional_permissions, undefined);
       for (const manifest of [chromeManifest, firefoxManifest]) {
-        assert.ok(!manifest.content_scripts.some((script) => script.js.includes("content-rd.js")));
         const required = [...(manifest.host_permissions || []), ...manifest.permissions];
-        assert.ok(!required.some((entry) => /reddit/.test(entry)), "Reddit access must stay optional");
+        assert.deepEqual(required.filter((entry) => /reddit/.test(entry)), redditOrigins, "Reddit access is required");
         assert.equal(manifest.web_accessible_resources, undefined, "No extension files are exposed to web pages");
         const youtube = manifest.content_scripts.find((script) => script.js.includes("content-yt.js"));
         const facebook = manifest.content_scripts.find((script) => script.js.includes("content-fb.js"));
@@ -1301,106 +1303,18 @@ const checks = [
     },
   ],
   [
-    "background registers the Reddit script only while optional access is granted",
+    "Reddit needs no runtime access request",
     () => {
-      const source = read("background.js");
-      const load = ({ granted, firefox = false, scripting = true }) => {
-        const state = { granted, registered: [], calls: [], listeners: {} };
-        const noop = () => {};
-        const event = (name) => ({ addListener: (fn) => { state.listeners[name] = fn; } });
-        const chrome = {
-          runtime: {
-            id: "ft", lastError: null, onMessage: event("message"), onStartup: event("startup"),
-            getURL: (file) => "chrome-extension://ft/" + file, sendMessage: noop,
-          },
-          storage: {
-            local: { get: (keys, cb) => cb({}), set: (values, cb) => cb && cb(), remove: (keys, cb) => cb && cb() },
-            onChanged: event("storage"),
-          },
-          alarms: {
-            onAlarm: event("alarm"), create: (name, info, cb) => cb && cb(),
-            get: (name, cb) => cb(undefined), clear: (name, cb) => cb && cb(true),
-          },
-          tabs: { query: (query, cb) => cb([{ id: 7 }]) },
-          permissions: {
-            contains: (request, cb) => cb(state.granted),
-            onAdded: event("added"), onRemoved: event("removed"),
-          },
-          scripting: {
-            getRegisteredContentScripts: (filter, cb) =>
-              cb(state.registered.filter((script) => filter.ids.includes(script.id))),
-            registerContentScripts: (scripts, cb) => {
-              state.registered.push(...scripts);
-              state.calls.push(["register", scripts]);
-              cb();
-            },
-            unregisterContentScripts: (filter, cb) => {
-              state.registered = [];
-              state.calls.push(["unregister", filter.ids]);
-              cb();
-            },
-            insertCSS: (options, cb) => { state.calls.push(["css", options.target.tabId]); cb(); },
-            executeScript: (options, cb) => { state.calls.push(["exec", options.files]); cb(); },
-          },
-        };
-        if (!scripting) delete chrome.scripting;
-        const sandbox = { chrome, console: { error: noop, log: noop } };
-        if (firefox) {
-          sandbox.browser = {
-            contentScripts: {
-              register: (options) => {
-                state.calls.push(["firefox-register", options]);
-                return Promise.resolve({ unregister: () => state.calls.push(["firefox-unregister"]) });
-              },
-            },
-          };
-        }
-        vm.runInContext(source, vm.createContext(sandbox));
-        return state;
-      };
-      const files = ["i18n.js", "content-common.js", "content-rd.js"];
-
-      const denied = load({ granted: false });
-      assert.deepEqual(denied.calls.filter(([kind]) => kind === "register"), []);
-
-      const chromeGranted = load({ granted: true });
-      const registrations = chromeGranted.calls.filter(([kind]) => kind === "register");
-      assert.equal(registrations.length, 1);
-      const [script] = JSON.parse(JSON.stringify(registrations[0][1]));
-      assert.equal(script.id, "focustube-reddit");
-      assert.deepEqual(script.matches, ["*://reddit.com/*", "*://www.reddit.com/*"]);
-      assert.deepEqual(script.js, files);
-      assert.deepEqual(script.css, ["content.css"]);
-      assert.equal(script.runAt, "document_start");
-
-      chromeGranted.listeners.added({ origins: ["*://www.reddit.com/*"] });
-      assert.equal(chromeGranted.calls.filter(([kind]) => kind === "register").length, 1, "no duplicate registration");
-      assert.ok(chromeGranted.calls.some(([kind, value]) => kind === "exec" && JSON.stringify(value) === JSON.stringify(files)));
-      chromeGranted.listeners.added({ origins: ["*://*.youtube.com/*"] });
-      assert.equal(chromeGranted.calls.filter(([kind]) => kind === "exec").length, 1, "other origins are ignored");
-
-      chromeGranted.granted = false;
-      chromeGranted.listeners.removed({ origins: ["*://reddit.com/*"] });
-      assert.ok(chromeGranted.calls.some(([kind]) => kind === "unregister"));
-
-      // Firefox runs an event page, so the persistent scripting registration
-      // must win over contentScripts.register, which dies when the page unloads.
-      const firefoxGranted = load({ granted: true, firefox: true });
-      assert.equal(firefoxGranted.calls.filter(([kind]) => kind === "register").length, 1);
-      assert.ok(!firefoxGranted.calls.some(([kind]) => kind === "firefox-register"));
-      firefoxGranted.listeners.added({ origins: ["*://reddit.com/*"] });
-      assert.ok(firefoxGranted.calls.some(([kind, value]) => kind === "exec" && JSON.stringify(value) === JSON.stringify(files)));
-      assert.equal(firefoxGranted.calls.filter(([kind]) => kind === "register").length, 1, "wake-up sync does not duplicate");
-
-      const firefoxLegacy = load({ granted: true, firefox: true, scripting: false });
-      const firefoxRegistrations = firefoxLegacy.calls.filter(([kind]) => kind === "firefox-register");
-      assert.equal(firefoxRegistrations.length, 1);
-      assert.deepEqual(JSON.parse(JSON.stringify(firefoxRegistrations[0][1].js)), files.map((file) => ({ file })));
-      assert.ok(!firefoxLegacy.calls.some(([kind]) => kind === "register"));
+      for (const file of ["background.js", "popup.js", "options.js"]) {
+        assert.doesNotMatch(read(file), /chrome[.](permissions|scripting)/, file);
+      }
+      for (const locale of fs.readdirSync(path.join(root, "_locales"))) {
+        assert.equal(readJson(`_locales/${locale}/messages.json`).redditAccessTitle, undefined, locale);
+      }
     },
   ],
   [
-    "final-test polish: locked popup switches, break label, Strict wording, Reddit badge, spacing, opaque covers, Shorts chip",
+    "final-test polish: locked popup switches, break label, Strict wording, spacing, opaque covers, Shorts chip",
     () => {
       const styles = read("styles.css");
       assert.match(styles, /\.switch input:disabled \+ \.slider \{\s*opacity: 0\.5;/, "locked popup switches are dimmed");
@@ -1412,10 +1326,6 @@ const checks = [
       assert.match(popup, /if \(timerTypeLabel\) timerTypeLabel\.classList\.add\("hidden"\)/, "label hides when the timer stops");
       assert.match(popup, /\(result = \{\}\) => \{/, "popup falls back to defaults when storage can't be read");
 
-      const options = read("options.js");
-      const badge = options.slice(options.indexOf("function updateBadge"), options.indexOf("function updateBadge") + 1400);
-      assert.match(badge, /id === "rd" && chrome\.permissions\?\.contains/);
-      assert.match(badge, /badge\.textContent = "!"/);
       assert.doesNotMatch(read("options.html"), /\.badge-gray \{\s*background: #4facfe;/, "grey badge is grey");
 
       const css = read("content.css");

@@ -459,9 +459,6 @@
   "notificationFocusComplete": {
     "message": "اكتملت جلسة التركيز."
   },
-  "redditAccessTitle": { "message": "مطلوب إذن الوصول إلى Reddit" },
-  "redditAccessDescription": { "message": "يحتاج FocusTube إلى إذن لقراءة reddit.com وتعديله قبل أن يتمكن من إخفاء خلاصات Reddit." },
-  "redditAccessGrant": { "message": "السماح بالوصول إلى Reddit" },
   "catalogLanguage": { "message": "ar" },
   "platformReddit": { "message": "ريديت" },
   "modeRedditStrictDescription": { "message": "إخفاء الموجز دون إظهار" },

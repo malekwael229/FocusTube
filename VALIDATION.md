@@ -12,8 +12,8 @@ Last security-tooling review: December 2, 2026. Earlier browser-validation evide
 - CI runs the full test suite on pushes and pull requests.
 - Release packages are built from an allowlist and checked for reproducibility.
 - Extension pages use a self-only CSP and do not load remote code.
-- Runtime permissions are limited to storage, alarms, notifications, and supported sites, plus `scripting` to load the Reddit script.
-- Since 2.5.1, Reddit host access (`reddit.com` and `www.reddit.com`) is optional and requested only when the user turns on Reddit, so updating asks for no new permissions. API permissions and extension-page CSP are otherwise unchanged through 2.5.3. 2.6.0 adds `scripting` to the Firefox build.
+- Runtime permissions are limited to storage, alarms, notifications, and supported sites.
+- Reddit host access (`reddit.com` and `www.reddit.com`) was optional from 2.5.1 through 2.6.0 and is required from 2.6.1. Browsers may hold the update or disable FocusTube until the user accepts. The `scripting` permission is no longer used.
 - The full Windows Node 24 gate and Linux package-reproducibility check pass; CI runs the full suite on Node 22.
 - Fixture checks and manual/live checks are recorded separately: fixtures establish deterministic behavior, while manual reports are limited observations and do not establish a complete browser matrix.
 - The 2.4.0 localization work packages eight browser-native catalogs with English as the default. It adds no permissions, CSP allowances, network endpoints, or runtime dependencies, and it leaves storage keys and runtime message identities unchanged.

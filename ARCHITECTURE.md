@@ -11,7 +11,7 @@ The repository keeps one manifest per browser family:
 | `chrome-manifest.json` | Chromium Manifest V3 | Event-driven `background.js` service worker |
 | `firefox-manifest.json` | Firefox Manifest V2, desktop and Android | Non-persistent `background.js` event page |
 
-Both manifests declare `storage`, `alarms`, `notifications`, and `scripting`. `scripting` registers the Reddit script after access is granted; on Firefox it replaced `contentScripts.register`, whose registrations end when the event page unloads. They require access only to the YouTube, Instagram, TikTok, Facebook, and LinkedIn host patterns. Access to `reddit.com` and `www.reddit.com` is optional (`optional_host_permissions` on Chromium, `optional_permissions` on Firefox) and is requested only when the user turns on Reddit. Both use extension-page CSP that permits scripts from `self` only. Firefox also declares its extension ID, minimum Firefox version, no required data collection, and Firefox for Android support (`gecko_android`).
+Both manifests declare `storage`, `alarms`, and `notifications`, and require access to the YouTube, Instagram, TikTok, Facebook, LinkedIn, and Reddit (`reddit.com` and `www.reddit.com`) host patterns. Both use extension-page CSP that permits scripts from `self` only. Firefox also declares its extension ID, minimum Firefox version, no required data collection, and Firefox for Android support (`gecko_android`).
 
 Both manifests set English as `default_locale`. The package includes browser-native message catalogs for English, Arabic, Spanish, Brazilian Portuguese, French, German, Turkish, and Indonesian. Manifest names and descriptions use catalog references, and `i18n.js` loads before the background, popup, options, and content-script code that requests localized text.
 
@@ -52,7 +52,7 @@ Each supported host receives `i18n.js`, `content-common.js`, and then one adapte
 | TikTok | `content-tt.js` |
 | Facebook | `content-fb.js` |
 | LinkedIn | `content-li.js` |
-| Current Reddit | `content-rd.js`, registered at runtime after Reddit access is granted |
+| Current Reddit | `content-rd.js` |
 
 The Reddit adapter recognizes Home, News, Popular, All, and community feed routes on the current interface and hides a single detected `shreddit-feed` element. On initial load it fails open if that container is absent or ambiguous. During a blocked listing transition, overlapping feed nodes stay hidden until one current feed is identifiable. Its notice is placed beside the hidden feed, leaving navigation and search outside the feed usable. On excluded routes it holds the old feed briefly while Reddit replaces it, then restores a reused node after a bounded delay. Post, comment, search, and legacy Reddit routes are excluded. The selector was observed on current Home, News, Popular, and community pages in Brave; fixture coverage does not establish compatibility with every live Reddit route or browser.
 

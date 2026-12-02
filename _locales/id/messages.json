@@ -459,9 +459,6 @@
   "notificationFocusComplete": {
     "message": "Sesi fokus selesai."
   },
-  "redditAccessTitle": { "message": "Akses Reddit diperlukan" },
-  "redditAccessDescription": { "message": "FocusTube memerlukan izin untuk membaca dan mengubah reddit.com sebelum dapat menyembunyikan feed Reddit." },
-  "redditAccessGrant": { "message": "Izinkan akses Reddit" },
   "catalogLanguage": { "message": "id" },
   "platformReddit": { "message": "Reddit" },
   "modeRedditStrictDescription": { "message": "Sembunyikan feed tanpa tampilkan" },
