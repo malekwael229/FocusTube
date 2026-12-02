@@ -59,7 +59,7 @@ async function main() {
             onChanged: { addListener: (listener) => listeners.push(listener) },
             local: {
               get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
-                (Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
+                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
               ))),
               set: (values, callback) => { Object.assign(data, values); callback?.(); },
               remove: (key, callback) => { delete data[key]; callback?.(); },
@@ -141,7 +141,7 @@ async function main() {
             onChanged: { addListener: (listener) => listeners.push(listener) },
             local: {
               get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
-                (Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
+                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
               ))),
               set: (values, callback) => { Object.assign(data, values); callback?.(); },
               remove: (key, callback) => { delete data[key]; callback?.(); },
