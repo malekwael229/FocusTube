@@ -660,7 +660,6 @@ document.addEventListener("DOMContentLoaded", function () {
       "resetSettings",
       "clearData",
       "importFile",
-      "grantRedditAccess",
     ]);
     document
       .querySelectorAll(
@@ -1121,7 +1120,6 @@ function showPlatformDetail(id) {
       });
     });
   }
-  updateRedditAccessSection(id);
   const settingsSection = document.getElementById("visualHidingSection");
   const settingsContainer = document.getElementById("settingsToggles");
   if (platform.settings.length > 0 && settingsSection && settingsContainer) {
@@ -1189,25 +1187,6 @@ function showPlatformDetail(id) {
   }
   document.dispatchEvent(new Event("ft-settings-detail-rendered"));
 }
-const REDDIT_ORIGINS = ["*://reddit.com/*", "*://www.reddit.com/*"];
-function updateRedditAccessSection(id) {
-  const section = document.getElementById("redditAccessSection");
-  if (!section) return;
-  if (id !== "rd" || !chrome.permissions?.contains) {
-    section.hidden = true;
-    return;
-  }
-  chrome.permissions.contains({ origins: REDDIT_ORIGINS }, (granted) => {
-    void chrome.runtime.lastError;
-    section.hidden = Boolean(granted) || currentPlatform !== "rd";
-  });
-}
-document.getElementById("grantRedditAccess")?.addEventListener("click", () => {
-  chrome.permissions.request({ origins: REDDIT_ORIGINS }, () => {
-    void chrome.runtime.lastError;
-    updateRedditAccessSection(currentPlatform);
-  });
-});
 function updateBadge(id, isWorkTimer = false) {
   const badge = document.getElementById(`badge-${id}`);
   const btn = document.querySelector(`.platform-btn[data-platform="${id}"]`);
@@ -1227,15 +1206,5 @@ function updateBadge(id, isWorkTimer = false) {
   } else {
     badge.classList.add("badge-blue");
     if (btn) btn.classList.add("mode-passive");
-  }
-  // Like the popup, flag Reddit with "!" until access is granted.
-  if (id === "rd" && chrome.permissions?.contains) {
-    chrome.permissions.contains({ origins: REDDIT_ORIGINS }, (granted) => {
-      void chrome.runtime.lastError;
-      if (granted) return;
-      badge.textContent = "!";
-      badge.classList.remove("badge-red", "badge-amber", "badge-blue");
-      badge.classList.add("badge-gray");
-    });
   }
 }

@@ -1314,43 +1314,6 @@ html[dir="rtl"] .platform-badge {
 .platform-icon.mode-allow .platform-mode-badge {
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
 }
-.platform-icon.needs-access .platform-mode-badge {
-  background: var(--muted);
-}
-.reddit-access {
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--accent-soft);
-}
-.reddit-access-title {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
-}
-.reddit-access-desc {
-  margin: 0 0 10px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-.reddit-access-btn {
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 7px 12px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: #ffffff;
-  cursor: pointer;
-}
-.reddit-access-btn:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
 .platform-icon svg {
   width: 26px;
   height: 26px;

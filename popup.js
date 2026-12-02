@@ -231,14 +231,6 @@ function updateAllPlatformIcons() {
       const mode = isWorkTimer ? "strict" : settings[platform] || "strict";
       updatePlatformIcon(icon, mode);
     });
-    const redditIcon = document.querySelector('.platform-icon[data-platform="rd"]');
-    if (redditIcon) {
-      hasRedditAccess((granted) => {
-        redditIcon.classList.toggle("needs-access", !granted);
-        const badge = redditIcon.querySelector(".platform-mode-badge");
-        if (badge && !granted) badge.textContent = "!";
-      });
-    }
     if (currentPlatform) {
       const mode = isWorkTimer ? "strict" : settings[currentPlatform];
       document.querySelectorAll(".mode-option-detail").forEach((option) => {
@@ -447,9 +439,7 @@ function showPlatformDetail(platform) {
       });
     }
   };
-  if (platform === "rd") {
-    renderRedditAccess(settingsContainer, performTransition);
-  } else if (platformToggles.length > 0) {
+  if (platformToggles.length > 0) {
     chrome.storage.local.get(
       platformToggles.map((t) => t.key),
       (result) => {
@@ -483,45 +473,6 @@ function showPlatformDetail(platform) {
   } else {
     performTransition();
   }
-}
-const REDDIT_ORIGINS = ["*://reddit.com/*", "*://www.reddit.com/*"];
-function hasRedditAccess(callback) {
-  if (!chrome.permissions?.contains) return callback(false);
-  chrome.permissions.contains({ origins: REDDIT_ORIGINS }, (granted) => {
-    void chrome.runtime.lastError;
-    callback(Boolean(granted));
-  });
-}
-function renderRedditAccess(container, onRendered) {
-  hasRedditAccess((granted) => {
-    container.replaceChildren();
-    if (!granted) {
-      const notice = document.createElement("div");
-      notice.className = "reddit-access";
-      const title = document.createElement("p");
-      title.className = "reddit-access-title";
-      title.textContent = msg("redditAccessTitle");
-      const description = document.createElement("p");
-      description.className = "reddit-access-desc";
-      description.textContent = msg("redditAccessDescription");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "reddit-access-btn";
-      button.textContent = msg("redditAccessGrant");
-      button.addEventListener("click", () => {
-        chrome.permissions.request({ origins: REDDIT_ORIGINS }, (allowed) => {
-          void chrome.runtime.lastError;
-          if (allowed) {
-            renderRedditAccess(container);
-            updateAllPlatformIcons();
-          }
-        });
-      });
-      notice.append(title, description, button);
-      container.appendChild(notice);
-    }
-    if (typeof onRendered === "function") onRendered();
-  });
 }
 function hidePlatformDetail() {
   if (platformDetail.classList.contains("hidden")) return;

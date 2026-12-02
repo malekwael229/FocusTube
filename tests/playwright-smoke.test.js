@@ -61,7 +61,8 @@ function assertPerPlatformContentScripts(manifest, label) {
     ["*://*.tiktok.com/*", "content-tt.js"],
     ["*://*.facebook.com/*", "content-fb.js"],
     ["*://*.linkedin.com/*", "content-li.js"],
-    ];
+    ["*://reddit.com/*", "content-rd.js"],
+  ];
 
   assert.equal(
     manifest.content_scripts.length,
@@ -75,7 +76,11 @@ function assertPerPlatformContentScripts(manifest, label) {
     );
 
     assert.ok(entry, `${label} missing content script entry for ${match}`);
-    assert.deepEqual(entry.matches, [match], `${label} ${match} matches`);
+    assert.deepEqual(
+      entry.matches,
+      platformScript === "content-rd.js" ? ["*://reddit.com/*", "*://www.reddit.com/*"] : [match],
+      `${label} ${match} matches`,
+    );
     assert.deepEqual(entry.css, ["content.css"], `${label} ${match} css`);
     assert.deepEqual(
       entry.js,
@@ -94,19 +99,21 @@ function verifyManifests() {
   assert.ok(fs.existsSync(buildManifestPath), `${buildManifestPath} is missing`);
   const buildManifest = JSON.parse(fs.readFileSync(buildManifestPath, "utf8"));
 
-  const expectedApiPermissions = ["storage", "alarms", "notifications", "scripting"];
+  const expectedApiPermissions = ["storage", "alarms", "notifications"];
   const expectedHosts = [
     "*://*.youtube.com/*",
     "*://*.instagram.com/*",
     "*://*.tiktok.com/*",
     "*://*.facebook.com/*",
     "*://*.linkedin.com/*",
+    "*://reddit.com/*",
+    "*://www.reddit.com/*",
   ];
 
   assert.equal(chromeManifest.manifest_version, 3);
-  assert.equal(chromeManifest.version, "2.6.0");
-  assert.equal(buildManifest.version, "2.6.0");
-  assert.equal(firefoxManifest.version, "2.6.0");
+  assert.equal(chromeManifest.version, "2.6.1");
+  assert.equal(buildManifest.version, "2.6.1");
+  assert.equal(firefoxManifest.version, "2.6.1");
   assert.equal(buildManifest.manifest_version, 3);
   assert.equal(firefoxManifest.manifest_version, 2);
   assert.deepEqual(chromeManifest.content_security_policy, {
@@ -129,16 +136,13 @@ function verifyManifests() {
     expectedHosts,
     "Unexpected Chromium host permissions",
   );
-  // Firefox registers the Reddit script through scripting too, because its
-  // registrations outlive the event page.
   assertSameMembers(
     firefoxManifest.permissions,
     [...expectedApiPermissions, ...expectedHosts],
     "Unexpected Firefox permissions",
   );
-  const redditOrigins = ["*://reddit.com/*", "*://www.reddit.com/*"];
-  assertSameMembers(chromeManifest.optional_host_permissions, redditOrigins, "Chromium Reddit access is optional");
-  assertSameMembers(firefoxManifest.optional_permissions, redditOrigins, "Firefox Reddit access is optional");
+  assert.equal(chromeManifest.optional_host_permissions, undefined, "Chromium has no optional hosts");
+  assert.equal(firefoxManifest.optional_permissions, undefined, "Firefox has no optional permissions");
   assertPerPlatformContentScripts(chromeManifest, "Chromium manifest");
   assertPerPlatformContentScripts(buildManifest, "Chromium test build manifest");
   assertPerPlatformContentScripts(firefoxManifest, "Firefox manifest");
@@ -720,7 +724,7 @@ async function verifyOptions(context, extensionId) {
 
   const renderedVersion = page.locator(".about-version");
   await renderedVersion.waitFor({ state: "visible" });
-  assert.equal(await renderedVersion.innerText(), "Version 2.6.0");
+  assert.equal(await renderedVersion.innerText(), "Version 2.6.1");
   assertNoText(bodyText, /1 minute \(testing only\)/, "Options still show temporary one-minute test option");
   assertNoText(bodyText, /play\s*sound/i, "Options still show sound option text");
   assert.equal(await page.locator("#playSound").count(), 0);
@@ -2079,17 +2083,15 @@ async function verifyRedditRuntime(context, extensionId) {
     });
     const granted = await settingsPage.evaluate(() => new Promise((resolve) =>
       chrome.permissions.contains({ origins: ["*://reddit.com/*", "*://www.reddit.com/*"] }, resolve)));
-    assert.equal(granted, false, "Reddit access starts ungranted");
+    assert.equal(granted, true, "Reddit access is granted at install");
     await page.goto("https://www.reddit.com/r/test/", { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(750);
-    assert.equal(await page.locator("shreddit-feed").evaluate((feed) => feed.style.display), "", "no Reddit script without access");
-    assert.equal(await page.locator(".ft-reddit-feed-notice").count(), 0);
-
+    await page.locator(".ft-reddit-feed-notice").waitFor();
+    assert.equal(await page.locator("shreddit-feed").evaluate((feed) => getComputedStyle(feed).display), "none");
     await settingsPage.reload({ waitUntil: "domcontentloaded" });
-    await settingsPage.locator('.platform-icon[data-platform="rd"].needs-access').waitFor();
     await settingsPage.locator('.platform-icon[data-platform="rd"]').click();
-    await settingsPage.locator(".reddit-access-btn").waitFor({ state: "visible" });
-    assert.deepEqual(errors, [], "ungranted Reddit route has no page errors");
+    await settingsPage.locator(".mode-option-detail").first().waitFor({ state: "visible" });
+    assert.equal(await settingsPage.locator(".reddit-access-btn").count(), 0, "no access prompt in the popup");
+    assert.deepEqual(errors, [], "Reddit route has no page errors");
   } finally {
     await page.close();
     await settingsPage.evaluate(async ({ previous, keys }) => {
@@ -2100,7 +2102,7 @@ async function verifyRedditRuntime(context, extensionId) {
     await settingsPage.close();
     await context.unroute(routePattern, routeHandler);
   }
-  pass("packaged Reddit script stays off until optional access is granted, and the popup offers the grant");
+  pass("packaged Reddit script hides the feed from install, with no access prompt");
 }
 
 async function verifyYouTubeShortsRedirectFixture(context, extensionId) {

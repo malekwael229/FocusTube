@@ -1680,10 +1680,10 @@ test("Reddit stays on reddit.com and www.reddit.com only", () => {
   }
   for (const file of ["chrome-manifest.json", "firefox-manifest.json"]) {
     const manifest = readJson(file);
-    const origins = manifest.optional_host_permissions || manifest.optional_permissions;
-    assert.deepEqual(origins, ["*://reddit.com/*", "*://www.reddit.com/*"], file);
+    const required = manifest.host_permissions || manifest.permissions;
+    assert.deepEqual(required.filter((entry) => entry.includes("reddit")), ["*://reddit.com/*", "*://www.reddit.com/*"], file);
+    assert.deepEqual(manifest.content_scripts.find((entry) => entry.js.includes("content-rd.js")).matches, ["*://reddit.com/*", "*://www.reddit.com/*"], file);
   }
-  assert.ok(read("background.js").includes('const REDDIT_ORIGINS = ["*://reddit.com/*", "*://www.reddit.com/*"];'));
 });
 
 test("popup fits a phone screen without changing the desktop popup", () => {
@@ -1710,12 +1710,12 @@ test("manifest and package allowlists remain narrow and internally consistent", 
   const chrome = readJson("chrome-manifest.json");
   const firefox = readJson("firefox-manifest.json");
   const { runtimeFiles } = require(path.join(root, "scripts", "prepare-test-builds.js"));
-  assert.deepEqual(chrome.permissions.sort(), ["alarms", "notifications", "scripting", "storage"]);
-  assert.deepEqual(chrome.optional_host_permissions, ["*://reddit.com/*", "*://www.reddit.com/*"]);
-  assert.deepEqual(firefox.optional_permissions, ["*://reddit.com/*", "*://www.reddit.com/*"]);
+  assert.deepEqual(chrome.permissions.sort(), ["alarms", "notifications", "storage"]);
+  assert.equal(chrome.optional_host_permissions, undefined);
+  assert.equal(firefox.optional_permissions, undefined);
   assert.deepEqual(firefox.permissions.sort(), [
     "*://*.facebook.com/*", "*://*.instagram.com/*", "*://*.linkedin.com/*",
-    "*://*.tiktok.com/*", "*://*.youtube.com/*", "alarms", "notifications", "scripting", "storage",
+    "*://*.tiktok.com/*", "*://*.youtube.com/*", "*://reddit.com/*", "*://www.reddit.com/*", "alarms", "notifications", "storage",
   ]);
   assert.deepEqual(runtimeFiles, [
     "background.js", "i18n.js", "content-common.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",

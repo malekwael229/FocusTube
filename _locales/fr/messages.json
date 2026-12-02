@@ -459,9 +459,6 @@
   "notificationFocusComplete": {
     "message": "Session de concentration terminée."
   },
-  "redditAccessTitle": { "message": "Accès à Reddit requis" },
-  "redditAccessDescription": { "message": "FocusTube a besoin de l’autorisation de lire et de modifier reddit.com pour pouvoir masquer les fils Reddit." },
-  "redditAccessGrant": { "message": "Autoriser l’accès à Reddit" },
   "catalogLanguage": { "message": "fr" },
   "platformReddit": { "message": "Reddit" },
   "modeRedditStrictDescription": { "message": "Masquer les fils sans affichage" },

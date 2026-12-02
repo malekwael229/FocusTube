@@ -146,9 +146,6 @@
   "notificationBackToWork": { "message": "Back to work. Distractions blocked." },
   "notificationTimeForBreak": { "message": "Time for a $DURATION$-minute break.", "placeholders": { "duration": { "content": "$1" } } },
   "notificationFocusComplete": { "message": "Focus session complete." },
-  "redditAccessTitle": { "message": "Reddit access needed" },
-  "redditAccessDescription": { "message": "FocusTube needs permission to read and change reddit.com before it can hide Reddit feeds." },
-  "redditAccessGrant": { "message": "Allow Reddit access" },
   "catalogLanguage": { "message": "en" },
   "catalogDirection": { "message": "ltr" }
 }

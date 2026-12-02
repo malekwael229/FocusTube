@@ -459,9 +459,6 @@
   "notificationFocusComplete": {
     "message": "Sessão de foco concluída."
   },
-  "redditAccessTitle": { "message": "Acesso ao Reddit necessário" },
-  "redditAccessDescription": { "message": "O FocusTube precisa de permissão para ler e alterar o reddit.com antes de poder ocultar os feeds do Reddit." },
-  "redditAccessGrant": { "message": "Permitir acesso ao Reddit" },
   "catalogLanguage": { "message": "pt-BR" },
   "platformReddit": { "message": "Reddit" },
   "modeRedditStrictDescription": { "message": "Ocultar feeds sem revelar" },

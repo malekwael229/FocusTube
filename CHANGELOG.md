@@ -4,6 +4,12 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-02
+
+- Reddit works from install again, like the other sites. Its access is required, so there is no **Allow Reddit access** step in the popup or options page.
+- Updating from 2.5.1 through 2.6.0 can ask for permission to access reddit.com. Chrome and Edge may turn FocusTube off until you accept, and Firefox may hold the update.
+- Removed the `scripting` permission, which only loaded the Reddit script after access was granted.
+
 ## [2.6.0] - 2026-12-02
 
 - Firefox for Android support for YouTube, Instagram, TikTok, Facebook, LinkedIn and Reddit. The Firefox build now declares Android in its manifest and runs its background as an event page that can sleep when idle, as Firefox for Android requires. Running timers are restored from storage and alarms when it wakes.
