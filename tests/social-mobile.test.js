@@ -109,6 +109,53 @@ async function main() {
       await context.close();
     }
 
+    // Instagram Reel links in every form are sent home in Strict; posts and profiles are not.
+    for (const [start, expected] of [
+      ["/reel/abc/", "/"], ["/reels/abc/", "/"], ["/fixture/reel/abc/", "/"],
+      ["/fixture/p/abc/", "/fixture/p/abc/"], ["/fixture/reels/", "/fixture/reels/"], ["/reel/", "/"], ["/fixture/", "/fixture/"],
+    ]) {
+      const settings = {};
+      const context = await browser.newContext({ viewport: { width: 360, height: 760 } });
+      const page = await context.newPage();
+      await page.route("**/*", (route) => (route.request().isNavigationRequest()
+        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: "<!doctype html><body><p>Instagram</p></body>" })
+        : route.abort()));
+      await page.addInitScript(({ settings, catalog }) => {
+        const listeners = [];
+        const data = { ...settings };
+        window.chrome = {
+          runtime: {
+            id: "fixture-extension",
+            getURL: (value) => "chrome-extension://fixture-extension/" + value,
+            sendMessage: (_message, callback) => callback?.({}),
+            onMessage: { addListener() {} },
+          },
+          i18n: { getMessage: (key) => catalog[key]?.message || "" },
+          storage: {
+            onChanged: { addListener: (listener) => listeners.push(listener) },
+            local: {
+              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
+                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
+              ))),
+              set: (values, callback) => { Object.assign(data, values); callback?.(); },
+              remove: (key, callback) => { delete data[key]; callback?.(); },
+            },
+          },
+        };
+        window.changeSettings = (values) => {
+          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
+          Object.assign(data, values);
+          listeners.forEach((listener) => listener(changes, "local"));
+        };
+      }, { settings, catalog });
+      await page.goto("https://www.instagram.com" + start);
+      for (const name of ["i18n.js", "content-common.js", "content-ig.js"]) await page.addScriptTag({ content: read(name) }).catch(() => {});
+      await page.waitForTimeout(900);
+      assert.equal(new URL(page.url()).pathname, expected, "Instagram " + start);
+      checks++;
+      await context.close();
+    }
+
     // TikTok: both buttons must end somewhere that is not blocked.
     const PHONE = "Mozilla/5.0 (Android 15; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0";
     const DESKTOP = "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0";
