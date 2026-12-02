@@ -55,6 +55,7 @@ function main() {
     run(process.execPath, [path.join("tests", "feed-filters.test.js")]);
     run(process.execPath, [path.join("tests", "reddit-feed.test.js")]);
     run(process.execPath, [path.join("tests", "youtube-mobile.test.js")]);
+    run(process.execPath, [path.join("tests", "social-mobile.test.js")]);
     run(process.execPath, [path.join("tests", "ui-state.test.js"), "--build-dir", chromiumBuild], {
       ...process.env,
       FOCUSTUBE_CHROMIUM_BUILD: chromiumBuild,

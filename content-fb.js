@@ -5,6 +5,8 @@ const Facebook = {
   currentMode: "strict",
   storiesOverlayId: "ft-fb-stories-overlay",
   hiddenNavContainers: new Set(),
+
+  hiddenMobileTabParts: new Set(),
   hiddenPeopleContainers: new Set(),
   hiddenReelShelves: new Set(),
   // A feed item linking to this many different Reels is a Reels shelf, not a post.
@@ -227,6 +229,7 @@ const Facebook = {
   },
   applyReelsHiding: function (shouldHide) {
     Utils.pruneDetachedElements(this.hiddenNavContainers);
+    Utils.pruneDetachedElements(this.hiddenMobileTabParts);
     this.applyReelShelfHiding(shouldHide);
     if (!shouldHide) {
       this.restoreHiddenNavContainers();
@@ -244,6 +247,38 @@ const Facebook = {
         this.hiddenNavContainers.add(container);
       });
     });
+    // Removing the tab leaves a grey block in the fixed-width bar, so blank it.
+    this.findMobileReelsTabs().forEach((tab) => {
+      Utils.setInlineStyle(tab, "pointer-events", "none", "important");
+      this.hiddenMobileTabParts.add(tab);
+      [...tab.children].forEach((part) => {
+        Utils.setInlineStyle(part, "visibility", "hidden", "important");
+        this.hiddenMobileTabParts.add(part);
+      });
+    });
+  },
+  // m.facebook.com has no Reels link. Its top bar is a tablist whose tabs are
+  // labelled "reels, 4 of 6", so the comma keeps profile tabs out.
+  findMobileReelsTabs: function () {
+    if (location.hostname !== "m.facebook.com") return [];
+    return document.querySelectorAll(
+      '[role="tablist"] > [role="tab"][aria-label^="reels," i]',
+    );
+  },
+  // m.facebook.com does not label the Stories row. Its "Create story" tile sits
+  // in a sideways scroller; the scroller's wrapper stays put while it scrolls.
+  findMobileStoriesShelf: function () {
+    if (location.hostname !== "m.facebook.com") return null;
+    let node = document.querySelector('[role="button"][aria-label="Create story"]');
+    while (node && node !== document.body) {
+      if (/^(auto|scroll)$/.test(getComputedStyle(node).overflowX)) {
+        if (node.getBoundingClientRect().height > 320) return null;
+        const wrapper = node.parentElement;
+        return wrapper?.children.length === 1 ? wrapper : node;
+      }
+      node = node.parentElement;
+    }
+    return null;
   },
   reelId: function (link) {
     try {
@@ -416,11 +451,12 @@ const Facebook = {
   showStoriesOverlay: function () {
     if (document.getElementById(this.storiesOverlayId)) return;
     const storiesContainer = document.querySelector('[aria-label="Stories"]');
-    if (!storiesContainer) return;
-    const storyShelf =
-      storiesContainer.querySelector('[scrollable="true"]') ||
-      storiesContainer.querySelector(".xb57i2i") ||
-      storiesContainer;
+    const storyShelf = storiesContainer
+      ? storiesContainer.querySelector('[scrollable="true"]') ||
+        storiesContainer.querySelector(".xb57i2i") ||
+        storiesContainer
+      : this.findMobileStoriesShelf();
+    if (!storyShelf) return;
     Utils.setInlineStyle(storyShelf, "position", "relative");
     Utils.setInlineStyle(storyShelf, "overflow", "hidden");
     const overlay = document.createElement("div");
@@ -444,6 +480,11 @@ const Facebook = {
     }
   },
   restoreHiddenNavContainers: function () {
+    this.hiddenMobileTabParts.forEach((el) => {
+      Utils.restoreInlineStyle(el, "pointer-events");
+      Utils.restoreInlineStyle(el, "visibility");
+    });
+    this.hiddenMobileTabParts.clear();
     this.hiddenNavContainers.forEach((el) =>
       Utils.restoreInlineStyle(el, "display"),
     );
