@@ -303,6 +303,8 @@ const Instagram = {
     return (
       path.startsWith("/reels/") ||
       path.startsWith("/reel/") ||
+      // Profiles link to their Reels as /name/reel/id.
+      /^[/][^/]+[/]reel[/][^/]/.test(path) ||
       (path.startsWith("/explore/") && !path.startsWith("/explore/search/"))
     );
   },
