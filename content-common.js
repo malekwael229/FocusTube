@@ -842,8 +842,7 @@ const UI = {
       msgBtn.className = "focus-tube-btn focus-tube-btn-secondary";
       msgBtn.textContent = ftMessage("goToMessages");
       msgBtn.onclick = () => {
-        if (Site.isTT())
-          window.location.href = "https://www.tiktok.com/messages";
+        if (Site.isTT()) TikTok.openMessages();
       };
       btnGroup.appendChild(msgBtn);
     }

@@ -128,6 +128,32 @@ const TikTok = {
       reason,
     });
   },
+  // Mobile TikTok keeps messages at /inbox and redirects /messages to the feed,
+  // which is blocked too.
+  isMobileLayout: function () {
+    return /Mobile/.test(navigator.userAgent);
+  },
+  openMessages: function () {
+    window.location.href = this.isMobileLayout()
+      ? "https://www.tiktok.com/inbox"
+      : "https://www.tiktok.com/messages";
+  },
+  leave: function () {
+    if (!this.isMobileLayout() || window.history.length < 2) {
+      this.openMessages();
+      return;
+    }
+    const from = window.location.href;
+    window.history.back();
+    // Going back can take a while to load. If it led nowhere, or to another
+    // blocked page, fall back to messages.
+    setTimeout(() => {
+      const path = this.normalizePath(window.location.pathname);
+      if (window.location.href === from || this.isBlockablePath(path)) {
+        this.openMessages();
+      }
+    }, 3000);
+  },
   normalizePath: function (path) {
     const normalized = (path || "/").replace(/\/+$/, "") || "/";
     const locale = normalized.match(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/i);
@@ -138,6 +164,7 @@ const TikTok = {
     path = this.normalizePath(path);
     return (
       path.startsWith("/messages") ||
+      path === "/inbox" ||
       path.startsWith("/upload") ||
       path.startsWith("/settings") ||
       path.startsWith("/feedback") ||
@@ -180,7 +207,7 @@ const TikTok = {
         Utils.unlockVideo({ unmute: true });
         this.runChecks();
       },
-      () => (window.location.href = "https://www.tiktok.com/messages"),
+      () => this.leave(),
       { scope: warnScope },
     );
   },
