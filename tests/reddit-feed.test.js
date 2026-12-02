@@ -41,7 +41,7 @@ async function main() {
         storage: {
           onChanged: { addListener: (listener) => listeners.push(listener) },
           local: {
-            get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(keys.filter((key) => key in data).map((key) => [key, data[key]])))),
+            get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries((keys === null ? Object.keys(data) : keys).filter((key) => key in data).map((key) => [key, data[key]])))),
             set: (values, callback) => { Object.assign(data, values); callback?.(); },
             remove: (key) => { delete data[key]; },
           },

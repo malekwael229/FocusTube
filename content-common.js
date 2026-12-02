@@ -979,38 +979,10 @@ const UI = {
   },
 };
 (function () {
+  // Read everything in one go. Firefox answers a list of keys much more slowly
+  // on a busy page, and nothing is blocked until this returns.
   chrome.storage.local.get(
-    [
-      "ft_enabled",
-      "focusMode",
-      "platformSettings",
-      "darkMode",
-      "ft_timer_end",
-      "ft_timer_type",
-      "popup_visible_yt",
-      "popup_visible_ig",
-      "popup_visible_tt",
-      "popup_visible_fb",
-      "popup_visible_li",
-      "popup_visible_rd",
-      "restrictHiddenPlatforms",
-      "visualHideHiddenPlatforms",
-      "hide_ig_stories",
-      "hide_fb_stories",
-      "hide_yt_shorts_nav",
-      "hide_yt_shorts_shelves",
-      "hide_yt_most_relevant_shelf",
-      "hide_yt_playables",
-      "hide_ig_reels_nav",
-      "hide_ig_suggested",
-      "hide_fb_reels_nav",
-      "hide_fb_people_you_might_know",
-      "hide_li_feed",
-      "hide_li_addfeed",
-      "hide_li_suggested",
-      "hide_li_activity",
-      "ft_debug",
-    ],
+    null,
     (res) => {
       if (chrome.runtime.lastError) return;
       CONFIG.extensionEnabled = res.ft_enabled !== false;
