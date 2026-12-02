@@ -257,26 +257,57 @@ const Facebook = {
       });
     });
   },
-  // m.facebook.com has no Reels link. Its top bar is a tablist whose tabs are
-  // labelled "reels, 4 of 6", so the comma keeps profile tabs out.
-  findMobileReelsTabs: function () {
-    if (location.hostname !== "m.facebook.com") return [];
-    return document.querySelectorAll(
-      '[role="tablist"] > [role="tab"][aria-label^="reels," i]',
-    );
+  // m.facebook.com has no Reels links or stable labels, but it draws its icons
+  // as private-use characters that are the same in every language. If Facebook
+  // renumbers an icon the rule stops matching and nothing is hidden.
+  MOBILE_REELS_TAB_ICON: String.fromCodePoint(0xf2020),
+  MOBILE_REELS_SHELF_ICON: String.fromCodePoint(0xf08dd),
+  isMobileLayout: function () {
+    return location.hostname === "m.facebook.com";
   },
-  // m.facebook.com does not label the Stories row. Its "Create story" tile sits
-  // in a sideways scroller; the scroller's wrapper stays put while it scrolls.
+  findMobileReelsTabs: function () {
+    if (!this.isMobileLayout()) return [];
+    return [
+      ...document.querySelectorAll('[role="tablist"] > [role="tab"]'),
+    ].filter((tab) => tab.textContent.includes(this.MOBILE_REELS_TAB_ICON));
+  },
+  // Feed items are children of a vertical scroller. A shelf has one heading row
+  // with the Reels icon and tracks its cards separately from itself.
+  findMobileReelShelves: function () {
+    if (!this.isMobileLayout()) return [];
+    return [
+      ...document.querySelectorAll('[data-type="vscroller"] > *'),
+    ].filter((item) => {
+      const headings = item.querySelectorAll("h2");
+      return (
+        headings.length === 1 &&
+        item.querySelector("[data-tracking-duration-id]") &&
+        headings[0].parentElement.textContent.includes(
+          this.MOBILE_REELS_SHELF_ICON,
+        )
+      );
+    });
+  },
+  // The Stories row is a sideways scroller of portrait tiles in a feed item
+  // without a heading. Its wrapper stays put while the tiles scroll.
   findMobileStoriesShelf: function () {
-    if (location.hostname !== "m.facebook.com") return null;
-    let node = document.querySelector('[role="button"][aria-label="Create story"]');
-    while (node && node !== document.body) {
-      if (/^(auto|scroll)$/.test(getComputedStyle(node).overflowX)) {
-        if (node.getBoundingClientRect().height > 320) return null;
+    if (!this.isMobileLayout()) return null;
+    for (const item of document.querySelectorAll('[data-type="vscroller"] > *')) {
+      if (item.querySelector("h2, [data-tracking-duration-id]")) continue;
+      for (const button of item.querySelectorAll('[role="button"]')) {
+        const tile = button.getBoundingClientRect();
+        if (tile.width < 60 || tile.height < tile.width * 1.4) continue;
+        let node = button.parentElement;
+        while (node && node !== item) {
+          if (/^(auto|scroll)$/.test(getComputedStyle(node).overflowX)) break;
+          node = node.parentElement;
+        }
+        if (!node || node === item) continue;
+        if (node.children.length < 2) continue;
+        if (node.getBoundingClientRect().height > 320) continue;
         const wrapper = node.parentElement;
         return wrapper?.children.length === 1 ? wrapper : node;
       }
-      node = node.parentElement;
     }
     return null;
   },
@@ -302,7 +333,8 @@ const Facebook = {
     });
     return [...reelsByItem]
       .filter(([, ids]) => ids.size >= this.MIN_SHELF_REELS)
-      .map(([item]) => item);
+      .map(([item]) => item)
+      .concat(this.findMobileReelShelves());
   },
   applyReelShelfHiding: function (shouldHide) {
     Utils.pruneDetachedElements(this.hiddenReelShelves);
