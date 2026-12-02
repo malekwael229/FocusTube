@@ -430,7 +430,11 @@ const Instagram = {
         return container;
       }
     }
-    return null;
+    // Instagram's mobile layout marks the row itself.
+    const mobileTray = document.querySelector('[data-pagelet="story_tray"]');
+    return mobileTray?.querySelector('[aria-label^="Story by"]')
+      ? mobileTray
+      : null;
   },
   removeStoriesOverlay: function () {
     const overlay = document.getElementById(this.storiesOverlayId);

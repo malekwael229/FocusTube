@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// Facebook and Instagram mobile layouts (what Firefox for Android gets), run in real
+// Chromium against reduced structures. Extension APIs and the network are isolated.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const catalog = JSON.parse(read("_locales/en/messages.json"));
+let checks = 0;
+
+const tab = (id, label) => `<div role="tab" id="${id}" aria-label="${label}" style="width:60px;height:50px"><span>icon</span></div>`;
+const FACEBOOK = `
+  <div role="tablist" style="display:flex">${tab("feed", "feed, 1 of 6")}${tab("reels", "reels, 4 of 6")}${tab("groups", "groups, 6 of 6")}</div>
+  <div role="tablist">${tab("profile-reels", "Reels")}</div>
+  <div id="shelf" style="overflow:hidden"><div id="scroller" style="overflow-x:auto;height:218px">
+    <div style="width:115px"><div role="button" aria-label="Create story">Create story</div></div>
+  </div></div>
+  <div data-type="vscroller">
+    <div id="post">A post</div>
+  </div>`;
+const INSTAGRAM = `<main><div data-pagelet="story_tray" id="shelf" style="height:124px"><div style="overflow-x:auto">
+  <div role="button" aria-label="Story by fixture, not seen">Story</div></div></div><article id="post">A post</article></main>`;
+
+async function main() {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const site of [
+      { name: "Facebook", url: "https://m.facebook.com/", body: FACEBOOK, script: "content-fb.js", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories" },
+      { name: "Instagram", url: "https://www.instagram.com/", body: INSTAGRAM, script: "content-ig.js", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories" },
+    ]) {
+      const settings = {};
+      const context = await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.route("**/*", (route) => (route.request().isNavigationRequest()
+        ? route.fulfill({ contentType: "text/html", body: `<!doctype html><body>${site.body}</body>` })
+        : route.abort()));
+      await page.addInitScript(({ settings, catalog }) => {
+        const listeners = [];
+        const data = { ...settings };
+        window.chrome = {
+          runtime: {
+            id: "fixture-extension",
+            getURL: (value) => "chrome-extension://fixture-extension/" + value,
+            sendMessage: (_message, callback) => callback?.({}),
+            onMessage: { addListener() {} },
+          },
+          i18n: { getMessage: (key) => catalog[key]?.message || "" },
+          storage: {
+            onChanged: { addListener: (listener) => listeners.push(listener) },
+            local: {
+              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
+                (Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
+              ))),
+              set: (values, callback) => { Object.assign(data, values); callback?.(); },
+              remove: (key, callback) => { delete data[key]; callback?.(); },
+            },
+          },
+        };
+        window.changeSettings = (values) => {
+          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
+          Object.assign(data, values);
+          listeners.forEach((listener) => listener(changes, "local"));
+        };
+      }, { settings, catalog });
+      await page.goto(site.url);
+      await page.addStyleTag({ content: read("content.css") });
+      for (const name of ["i18n.js", "content-common.js", site.script]) await page.addScriptTag({ content: read(name) });
+      await page.waitForFunction(() => window.__ftSettingsReady);
+      await page.waitForTimeout(1500);
+      const state = () => page.evaluate((overlay) => {
+        const shelf = document.getElementById("shelf").getBoundingClientRect();
+        const cover = document.getElementById(overlay);
+        const c = cover?.getBoundingClientRect();
+        const gone = (id) => { const el = document.getElementById(id); return el ? getComputedStyle(el).display === "none" : null; };
+        const blank = (id) => { const el = document.getElementById(id); return el ? getComputedStyle(el.firstElementChild).visibility === "hidden" && getComputedStyle(el).pointerEvents === "none" : null; };
+        return {
+          covered: Boolean(c) && Math.abs(c.height - shelf.height) < 2 && Math.abs(c.width - shelf.width) < 2,
+          onTop: Boolean(c) && document.elementFromPoint(shelf.x + 20, shelf.y + 20)?.closest(".ft-stories-overlay") === cover,
+          reels: blank("reels"), feed: blank("feed"), profile: blank("profile-reels"), post: gone("post"),
+        };
+      }, site.overlay);
+      const check = (actual, expected, label) => { assert.deepEqual(actual, expected, site.name + ": " + label); checks++; };
+      const change = async (values) => { await page.evaluate((v) => window.changeSettings(v), values); await page.waitForTimeout(1200); };
+      const fb = site.name === "Facebook";
+      const base = { covered: true, onTop: true, reels: fb ? true : null, feed: fb ? false : null, profile: fb ? false : null, post: false };
+      check(await state(), base, "default settings");
+      await change({ [site.stories]: false });
+      check(await state(), { ...base, covered: false, onTop: false }, "Stories setting off");
+      await change({ [site.stories]: true });
+      check(await state(), base, "Stories setting back on");
+      if (fb) {
+        await change({ hide_fb_reels_nav: false });
+        check(await state(), { ...base, reels: false }, "Reels button setting off");
+        await change({ hide_fb_reels_nav: true });
+      }
+      await change({ focusMode: false });
+      check(await state(), { ...base, covered: false, onTop: false, reels: fb ? false : null }, "Hide UI distractions off");
+      check(errors, [], "no runtime errors");
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  console.log(`PASS Facebook and Instagram mobile rules (${checks} checks)`);
+}
+
+main().catch((error) => {
+  console.error(`FAIL Facebook and Instagram mobile rules: ${error.message}`);
+  process.exitCode = 1;
+});
