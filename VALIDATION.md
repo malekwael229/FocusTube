@@ -17,7 +17,7 @@ Last security-tooling review: November 11, 2026. Earlier browser-validation evid
 - The full Windows Node 24 gate and Linux package-reproducibility check pass; CI runs the full suite on Node 22.
 - Fixture checks and manual/live checks are recorded separately: fixtures establish deterministic behavior, while manual reports are limited observations and do not establish a complete browser matrix.
 - The 2.4.0 localization work packages eight browser-native catalogs with English as the default. It adds no permissions, CSP allowances, network endpoints, or runtime dependencies, and it leaves storage keys and runtime message identities unchanged.
-- On November 11, 2026, the production-only dependency audit reports zero vulnerabilities. `node-forge` 1.4.3 fixes the Forge advisories in the development tooling. The full audit still reports a low-severity `deepmerge` advisory through `web-ext` → `addons-linter`; npm's only offered fix is a breaking downgrade of `web-ext`. No development dependencies are packaged with the extension. See `TESTING.md` for dependency versions and advisory links; the finding remains visible without an ignore rule.
+- On December 2, 2026, the production-only and full dependency audits report zero vulnerabilities, after `node-forge` 1.4.4 and `cross-spawn` 7.1.2 in the development tooling. No development dependencies are packaged with the extension. See `TESTING.md` for dependency versions and advisory links. No ignore rule is used.
 - On October 1, an issue reporter confirmed Firefox feed blocking, posts, comments, and search in [issue #49](https://github.com/malekwael229/FocusTube/issues/49#issuecomment-5934030951); the browser version and full matrix were not provided.
 
 ## Historical 2.4.0 Localization Evidence
