@@ -11,15 +11,20 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const catalog = JSON.parse(read("_locales/en/messages.json"));
 let checks = 0;
 
-const tab = (id, label) => `<div role="tab" id="${id}" aria-label="${label}" style="width:60px;height:50px"><span>icon</span></div>`;
+// Labels are Arabic on purpose: the Facebook rules must not read them.
+const icon = (code) => String.fromCodePoint(code);
+const tab = (id, code) => `<div role="tab" id="${id}" aria-label="تبويب" style="width:60px;height:50px"><span>${icon(code)}</span></div>`;
+const row = (id, code, extra = "") => `<div id="${id}"><div><span>${icon(code)}</span><h2><span>عنوان</span></h2></div>${extra}</div>`;
+const CARD = '<div data-tracking-duration-id="1"><div role="button">مشاهدة</div></div>';
+const TILE = '<div style="flex:none;width:115px;height:204px"><div role="button" style="width:115px;height:204px">قصة</div></div>';
 const FACEBOOK = `
-  <div role="tablist" style="display:flex">${tab("feed", "feed, 1 of 6")}${tab("reels", "reels, 4 of 6")}${tab("groups", "groups, 6 of 6")}</div>
-  <div role="tablist">${tab("profile-reels", "Reels")}</div>
-  <div id="shelf" style="overflow:hidden"><div id="scroller" style="overflow-x:auto;height:218px">
-    <div style="width:115px"><div role="button" aria-label="Create story">Create story</div></div>
-  </div></div>
+  <div role="tablist" style="display:flex">${tab("feed", 0xf138e)}${tab("reels", 0xf2020)}${tab("groups", 0xf038b)}</div>
   <div data-type="vscroller">
-    <div id="post">A post</div>
+    <div id="stories"><div id="shelf" style="overflow:hidden"><div id="scroller" style="display:flex;overflow-x:auto;height:218px">${TILE.repeat(4)}</div></div></div>
+    <div id="post" data-tracking-duration-id="2">منشور</div>
+    <div id="reel-post" data-tracking-duration-id="3"><h2><span>صديق</span></h2><div role="button">مشاهدة</div></div>
+    ${row("reel-shelf", 0xf08dd, CARD)}
+    ${row("group-shelf", 0xf038b, CARD + '<div style="display:flex;overflow-x:auto;height:218px">' + TILE.repeat(3) + "</div>")}
   </div>`;
 const INSTAGRAM = `<main><div data-pagelet="story_tray" id="shelf" style="height:124px"><div style="overflow-x:auto">
   <div role="button" aria-label="Story by fixture, not seen">Story</div></div></div><article id="post">A post</article></main>`;
@@ -37,7 +42,7 @@ async function main() {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.route("**/*", (route) => (route.request().isNavigationRequest()
-        ? route.fulfill({ contentType: "text/html", body: `<!doctype html><body>${site.body}</body>` })
+        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><body>${site.body}</body>` })
         : route.abort()));
       await page.addInitScript(({ settings, catalog }) => {
         const listeners = [];
@@ -81,13 +86,13 @@ async function main() {
         return {
           covered: Boolean(c) && Math.abs(c.height - shelf.height) < 2 && Math.abs(c.width - shelf.width) < 2,
           onTop: Boolean(c) && document.elementFromPoint(shelf.x + 20, shelf.y + 20)?.closest(".ft-stories-overlay") === cover,
-          reels: blank("reels"), feed: blank("feed"), profile: blank("profile-reels"), post: gone("post"),
+          reels: blank("reels"), feed: blank("feed"), groups: blank("groups"), reelShelf: gone("reel-shelf"), reelPost: gone("reel-post"), groupShelf: gone("group-shelf"), post: gone("post"),
         };
       }, site.overlay);
       const check = (actual, expected, label) => { assert.deepEqual(actual, expected, site.name + ": " + label); checks++; };
       const change = async (values) => { await page.evaluate((v) => window.changeSettings(v), values); await page.waitForTimeout(1200); };
       const fb = site.name === "Facebook";
-      const base = { covered: true, onTop: true, reels: fb ? true : null, feed: fb ? false : null, profile: fb ? false : null, post: false };
+      const base = { covered: true, onTop: true, reels: fb ? true : null, feed: fb ? false : null, groups: fb ? false : null, reelShelf: fb ? true : null, reelPost: fb ? false : null, groupShelf: fb ? false : null, post: false };
       check(await state(), base, "default settings");
       await change({ [site.stories]: false });
       check(await state(), { ...base, covered: false, onTop: false }, "Stories setting off");
@@ -95,11 +100,11 @@ async function main() {
       check(await state(), base, "Stories setting back on");
       if (fb) {
         await change({ hide_fb_reels_nav: false });
-        check(await state(), { ...base, reels: false }, "Reels button setting off");
+        check(await state(), { ...base, reels: false, reelShelf: false }, "Reels button setting off");
         await change({ hide_fb_reels_nav: true });
       }
       await change({ focusMode: false });
-      check(await state(), { ...base, covered: false, onTop: false, reels: fb ? false : null }, "Hide UI distractions off");
+      check(await state(), { ...base, covered: false, onTop: false, reels: fb ? false : null, reelShelf: fb ? false : null }, "Hide UI distractions off");
       check(errors, [], "no runtime errors");
       await context.close();
     }
