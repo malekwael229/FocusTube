@@ -4,10 +4,18 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
-- Firefox for Android support, starting with YouTube and Reddit. The Firefox build now declares Android in its manifest and runs its background as an event page that can sleep when idle, as Firefox for Android requires. Running timers are restored from storage and alarms when it wakes.
+## [2.6.0] - 2026-12-02
+
+- Firefox for Android support for YouTube, Instagram, TikTok, Facebook, LinkedIn and Reddit. The Firefox build now declares Android in its manifest and runs its background as an event page that can sleep when idle, as Firefox for Android requires. Running timers are restored from storage and alarms when it wakes.
 - On Firefox the Reddit script is now registered with the `scripting` API, so it stays registered while the background sleeps and after a restart. This adds the `scripting` permission to the Firefox build. It shows no install warning.
 - The popup fits a phone screen: it fills the width, scrolls when it is taller than the screen, and has larger buttons. The desktop popup is unchanged.
 - **Hide Shorts Button** and **Hide Shorts Shelves** now cover the mobile YouTube site (m.youtube.com): the Shorts button in the bottom bar, the Shorts tab and shelf on channel pages, and Shorts in search results. Opening a Short from inside m.youtube.com is now caught in Strict mode.
+- Mobile Facebook: the Reels tab, Stories and the Reels shelf in the feed are hidden by the existing settings, using page structure and icons instead of English text. Mobile Instagram: Stories are covered.
+- Mobile TikTok: **Go Back** uses the browser history, and both it and **Go to Messages** use the mobile inbox, because TikTok sends `/messages` to the blocked feed there. Desktop is unchanged.
+- Instagram Reels opened from a profile link (`/name/reel/...`) are now blocked. Strict and Warn let them through before.
+- Settings are read in one go when a page loads, which shortens the wait before blocking on busy pages. On some TikTok loads on Android a video can still show for a few seconds first.
+- On Android, timer alerts only appear if Firefox is allowed to send notifications.
+- Updated development tools: Playwright 1.65.1, fast-check 4.11.0, CodeQL and Scorecard actions, and security fixes for `cross-spawn` and `node-forge`. Nothing in the shipped extension changes from these.
 
 ## [2.5.3] - 2026-11-11
 
