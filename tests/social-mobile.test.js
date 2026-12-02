@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Facebook and Instagram mobile layouts (what Firefox for Android gets), run in real
+// Facebook, Instagram and TikTok mobile layouts (what Firefox for Android gets), run in real
 // Chromium against reduced structures. Extension APIs and the network are isolated.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -76,7 +76,7 @@ async function main() {
       await page.addStyleTag({ content: read("content.css") });
       for (const name of ["i18n.js", "content-common.js", site.script]) await page.addScriptTag({ content: read(name) });
       await page.waitForFunction(() => window.__ftSettingsReady);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(3600);
       const state = () => page.evaluate((overlay) => {
         const shelf = document.getElementById("shelf").getBoundingClientRect();
         const cover = document.getElementById(overlay);
@@ -108,13 +108,82 @@ async function main() {
       check(errors, [], "no runtime errors");
       await context.close();
     }
+
+    // TikTok: both buttons must end somewhere that is not blocked.
+    const PHONE = "Mozilla/5.0 (Android 15; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0";
+    const DESKTOP = "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0";
+    for (const [label, userAgent, start, button, expected] of [
+      ["phone Go Back", PHONE, "/about", 0, "/about"],
+      ["phone Go Back past a blocked page", PHONE, "/foryou", 0, "blank"],
+      ["phone Go Back with no history", PHONE, null, 0, "/inbox"],
+      ["phone messages", PHONE, null, 1, "/inbox"],
+      ["desktop Go Back", DESKTOP, "/about", 0, "/messages"],
+      ["desktop messages", DESKTOP, null, 1, "/messages"],
+    ]) {
+      const settings = {};
+      const context = await browser.newContext({ viewport: { width: 360, height: 760 }, userAgent });
+      const page = await context.newPage();
+      await page.route("**/*", (route) => (route.request().isNavigationRequest()
+        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: "<!doctype html><body><p>TikTok</p></body>" })
+        : route.abort()));
+      await page.addInitScript(({ settings, catalog }) => {
+        const listeners = [];
+        const data = { ...settings };
+        window.chrome = {
+          runtime: {
+            id: "fixture-extension",
+            getURL: (value) => "chrome-extension://fixture-extension/" + value,
+            sendMessage: (_message, callback) => callback?.({}),
+            onMessage: { addListener() {} },
+          },
+          i18n: { getMessage: (key) => catalog[key]?.message || "" },
+          storage: {
+            onChanged: { addListener: (listener) => listeners.push(listener) },
+            local: {
+              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
+                (Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
+              ))),
+              set: (values, callback) => { Object.assign(data, values); callback?.(); },
+              remove: (key, callback) => { delete data[key]; callback?.(); },
+            },
+          },
+        };
+        window.changeSettings = (values) => {
+          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
+          Object.assign(data, values);
+          listeners.forEach((listener) => listener(changes, "local"));
+        };
+      }, { settings, catalog });
+      if (start) await page.goto("https://www.tiktok.com" + start);
+      // A tab opened straight onto TikTok has nothing to go back to.
+      else await page.addInitScript(() => { History.prototype.back = () => {}; });
+      await page.goto("https://www.tiktok.com/");
+      const onBlocked = async () => {
+        for (const name of ["i18n.js", "content-common.js", "content-tt.js"]) await page.addScriptTag({ content: read(name) });
+        await page.waitForSelector(".focus-tube-warning button");
+      };
+      await onBlocked();
+      const buttons = page.locator(".focus-tube-warning button");
+      await buttons.nth(button).click();
+      await page.waitForTimeout(400);
+      if (start === "/foryou") {
+        // The page behind is blocked too, so its own Go Back runs out of history.
+        assert.equal(new URL(page.url()).pathname, "/foryou");
+        await onBlocked();
+        await page.locator(".focus-tube-warning button").first().click();
+      }
+      await page.waitForTimeout(3600);
+      assert.equal(new URL(page.url()).pathname, expected, "TikTok " + label);
+      checks++;
+      await context.close();
+    }
   } finally {
     await browser.close();
   }
-  console.log(`PASS Facebook and Instagram mobile rules (${checks} checks)`);
+  console.log(`PASS Facebook, Instagram and TikTok mobile rules (${checks} checks)`);
 }
 
 main().catch((error) => {
-  console.error(`FAIL Facebook and Instagram mobile rules: ${error.message}`);
+  console.error(`FAIL Facebook, Instagram and TikTok mobile rules: ${error.message}`);
   process.exitCode = 1;
 });
