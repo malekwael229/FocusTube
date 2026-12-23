@@ -46,6 +46,10 @@
     return platformIds.flatMap((id) => PLATFORMS[id].origins);
   }
 
+  function contentScripts(id) {
+    return ["i18n.js", "content-common.js", `content-${id}.js`];
+  }
+
   // The browser's own grants are the only record of which sites were chosen.
   function granted() {
     return Promise.all(ids.map((id) => new Promise((resolve) => {
@@ -92,6 +96,7 @@
     ids,
     get: (id) => PLATFORMS[id],
     originsFor,
+    contentScripts,
     granted,
     onAccessChanged,
     createIcon,

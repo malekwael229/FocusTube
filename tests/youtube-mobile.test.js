@@ -2,15 +2,11 @@
 // m.youtube.com (the layout Firefox for Android gets) Shorts rules, run in real
 // Chromium against a reduced live capture. Extension APIs and the network are isolated.
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const vm = require("node:vm");
-const path = require("node:path");
 const { chromium } = require("playwright");
+const { openContentPage, read } = require("./content-page");
 
-const root = path.resolve(__dirname, "..");
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const fixture = read("tests/fixtures/feeds/ytm-mobile.html");
-const catalog = JSON.parse(read("_locales/en/messages.json"));
 
 const SHORTS = ["ytm-short-singleton", "ytm-grid-shelf", "tab-shorts", "ytm-reel-shelf", "ytm-shorts-section", "pivot-shorts"];
 const KEPT = ["ytm-video", "tab-home", "tab-videos", "tab-live", "ytm-video-shelf", "ytm-empty-section", "pivot-home", "pivot-you"];
@@ -48,52 +44,10 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   try {
     async function open(pathname, settings = {}) {
-      const context = await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true });
-      const page = await context.newPage();
-      const requests = [];
-      const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      await page.route("**/*", (route) => {
-        if (route.request().isNavigationRequest()) {
-          return route.fulfill({ contentType: "text/html", body: `<!doctype html><body>${fixture}</body>` });
-        }
-        requests.push(route.request().url());
-        return route.abort();
+      const { page, change, errors, requests, context } = await openContentPage(browser, {
+        platform: "yt", url: `https://m.youtube.com${pathname}`, html: `<body>${fixture}</body>`, settings,
+        viewport: { viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true },
       });
-      await page.addInitScript(({ settings, catalog }) => {
-        const listeners = [];
-        const data = { ...settings };
-        window.chrome = {
-          runtime: {
-            id: "fixture-extension",
-            getURL: (value) => "chrome-extension://fixture-extension/" + value,
-            sendMessage: (_message, callback) => callback?.({}),
-            onMessage: { addListener() {} },
-          },
-          i18n: { getMessage: (key) => catalog[key]?.message || "" },
-          storage: {
-            onChanged: { addListener: (listener) => listeners.push(listener) },
-            local: {
-              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
-                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
-              ))),
-              set: (values, callback) => { Object.assign(data, values); callback?.(); },
-              remove: (key, callback) => { delete data[key]; callback?.(); },
-            },
-          },
-        };
-        window.changeSettings = (values) => {
-          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
-          Object.assign(data, values);
-          listeners.forEach((listener) => listener(changes, "local"));
-        };
-      }, { settings, catalog });
-      await page.goto(`https://m.youtube.com${pathname}`);
-      await page.addStyleTag({ content: read("content.css") });
-      for (const name of ["i18n.js", "content-common.js", "content-yt.js"]) {
-        await page.addScriptTag({ content: read(name) });
-      }
-      await page.waitForFunction(() => window.__ftSettingsReady);
       await page.waitForTimeout(300);
       const hidden = (id) => page.evaluate((id) => getComputedStyle(document.getElementById(id)).display === "none", id);
       const expect = async (ids, expected, label) => {
@@ -101,10 +55,6 @@ async function main() {
           assert.equal(await hidden(id), expected, `${label}: #${id} hidden=${expected}`);
           checks++;
         }
-      };
-      const change = async (values) => {
-        await page.evaluate((values) => window.changeSettings(values), values);
-        await page.waitForTimeout(250);
       };
       const close = async () => {
         assert.deepEqual(errors, [], "no runtime errors");

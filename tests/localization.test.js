@@ -6,6 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
+const { contentScripts } = require("./content-page");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const catalog = JSON.parse(read("_locales/en/messages.json"));
 const arabicCatalog = JSON.parse(read("_locales/ar/messages.json"));
@@ -311,7 +312,7 @@ function run() {
   assert.equal(chromeManifest.default_locale, "en");
   assert.equal(firefoxManifest.default_locale, "en");
   assert.deepEqual(firefoxManifest.background.scripts, ["i18n.js", "platforms.js", "site-access.js", "background.js"]);
-  assert.match(read("site-access.js"), /\["i18n\.js", "content-common\.js"/);
+  for (const id of ["yt", "ig", "tt", "fb", "li", "rd"]) assert.equal(contentScripts(id)[0], "i18n.js", `${id} loads i18n.js first`);
   assert.match(read("welcome.html"), /i18n\.js[\s\S]*welcome\.js/);
   assert.match(read("popup.html"), /i18n\.js[\s\S]*popup\.js/);
   assert.match(read("options.html"), /i18n\.js[\s\S]*options\.js/);
