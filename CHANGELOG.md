@@ -4,6 +4,8 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
+- Fixed eight security advisories in the development tools by updating `domutils`, `parse5` and `semver`. Nothing in the shipped extension changes.
+
 ## [2.7.0] - 2026-12-23
 
 - New installs start by asking which sites to block on. FocusTube asks the browser for access to those sites only, and the popup and options page show only them. Use **Change sites** in the options page to add or remove one.
