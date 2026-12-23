@@ -18,7 +18,7 @@
     "message": "Désactivé"
   },
   "locked": {
-    "message": "VERROUILLÉ"
+    "message": "Verrouillé"
   },
   "hideUiDistractions": {
     "message": "Masquer les distractions de l’interface"
@@ -71,7 +71,7 @@
     "message": "Afficher un avertissement avant d’entrer"
   },
   "modePassiveDescription": {
-    "message": "Navigation normale"
+    "message": "Rien n'est bloqué. Les options de masquage activées s'appliquent toujours."
   },
   "modeLinkedinStrictDescription": {
     "message": "Masque le fil et les éléments distrayants"
@@ -80,7 +80,7 @@
     "message": "Masque le fil et permet « Afficher quand même »"
   },
   "modeLinkedinPassiveDescription": {
-    "message": "Ne masque rien"
+    "message": "Afficher le fil. Les filtres de publications restent actifs."
   },
   "blockingMode": {
     "message": "Mode de blocage"
@@ -89,7 +89,7 @@
     "message": "Masquage visuel"
   },
   "platformConfigurationHint": {
-    "message": "Cliquez sur une plateforme pour configurer le mode de blocage"
+    "message": "Choisissez un site pour configurer le mode de blocage"
   },
   "focus": {
     "message": "Concentration"
@@ -169,32 +169,20 @@
   "focusTimer": {
     "message": "Minuteur de concentration"
   },
-  "focusTimerDescription": {
-    "message": "Configurez vos préférences de session de concentration"
-  },
   "focusDuration": {
     "message": "Durée de concentration"
-  },
-  "focusDurationDescription": {
-    "message": "Durée de chaque session de concentration"
   },
   "breakDuration": {
     "message": "Durée de la pause"
   },
-  "breakDurationDescription": {
-    "message": "Durée de la pause entre les sessions"
-  },
   "autoStartBreaks": {
     "message": "Démarrer les pauses automatiquement"
-  },
-  "autoStartBreaksDescription": {
-    "message": "Démarrer automatiquement le minuteur de pause à la fin de la concentration"
   },
   "showBreakButton": {
     "message": "Afficher le bouton de pause"
   },
   "showBreakButtonDescription": {
-    "message": "Afficher le bouton « Faire une pause » dans la fenêtre contextuelle pendant la concentration"
+    "message": "Afficher le bouton « Faire une pause » dans la fenêtre contextuelle à la fin d'une session de concentration"
   },
   "lockSettingsDuringTimer": {
     "message": "Verrouiller les paramètres pendant le minuteur"
@@ -203,10 +191,7 @@
     "message": "Empêcher les modifications pendant que le minuteur de concentration est actif"
   },
   "popupVisibility": {
-    "message": "Visibilité dans la fenêtre contextuelle"
-  },
-  "popupVisibilityDescription": {
-    "message": "Choisissez les plateformes qui apparaissent dans la fenêtre contextuelle"
+    "message": "Sites dans la fenêtre contextuelle"
   },
   "showPlatform": {
     "message": "Afficher $PLATFORM$",
@@ -217,22 +202,13 @@
     }
   },
   "restrictHiddenPlatforms": {
-    "message": "Restreindre les plateformes masquées"
+    "message": "Bloquer les sites masqués"
   },
   "restrictHiddenPlatformsDescription": {
-    "message": "Appliquer les règles de blocage même si elles sont masquées dans la fenêtre contextuelle"
+    "message": "Continue de bloquer les sites que vous masquez dans la fenêtre contextuelle"
   },
   "visualHidingHidden": {
-    "message": "Masquage visuel sur les plateformes masquées"
-  },
-  "visualHidingHiddenDescription": {
-    "message": "Masquer les éléments distrayants sur les plateformes masquées"
-  },
-  "notifications": {
-    "message": "Notifications"
-  },
-  "notificationsDescription": {
-    "message": "Gérez les alertes et les rappels"
+    "message": "Appliquer les options de masquage aux sites masqués"
   },
   "systemNotifications": {
     "message": "Notifications système"
@@ -242,9 +218,6 @@
   },
   "dataPrivacy": {
     "message": "Données et confidentialité"
-  },
-  "dataPrivacyDescription": {
-    "message": "Gérez vos données et vos statistiques"
   },
   "import": {
     "message": "Importer"
@@ -259,7 +232,7 @@
     "message": "Tout effacer"
   },
   "starRepo": {
-    "message": "Ajouter une étoile au dépôt"
+    "message": "Ajouter une étoile sur GitHub"
   },
   "reportIssue": {
     "message": "Signaler un problème"
@@ -271,9 +244,6 @@
         "content": "$1"
       }
     }
-  },
-  "aboutDescription": {
-    "message": "Une extension de navigateur open source qui vous aide à rester concentré en bloquant les vidéos courtes distrayantes."
   },
   "select": {
     "message": "Sélectionner"
@@ -316,14 +286,8 @@
   "hideShortsButton": {
     "message": "Masquer le bouton Shorts"
   },
-  "hideShortsButtonDescription": {
-    "message": "Masquer le lien Shorts dans la barre latérale"
-  },
   "hideShortsShelves": {
     "message": "Masquer les sections Shorts"
-  },
-  "hideShortsShelvesDescription": {
-    "message": "Masquer les sections Shorts dans le fil"
   },
   "hideMostRelevantShelf": {
     "message": "Masquer la section « Les plus pertinentes »"
@@ -337,9 +301,6 @@
   "hidePlayables": {
     "message": "Masquer les Playables"
   },
-  "hidePlayablesDescription": {
-    "message": "Masquer la section Playables et son lien de navigation sur YouTube"
-  },
   "hideStories": {
     "message": "Masquer les Stories"
   },
@@ -352,9 +313,6 @@
   "hideReelsButton": {
     "message": "Masquer le bouton Reels"
   },
-  "hideInstagramReelsDescription": {
-    "message": "Masquer l’onglet Reels dans la navigation"
-  },
   "hideFacebookReelsDescription": {
     "message": "Masquer le lien Reels et les rangées de Reels du fil"
   },
@@ -364,15 +322,20 @@
   "hidePeopleYouMightKnowDescription": {
     "message": "Masquer les suggestions de personnes dans le fil. Fonctionne mieux lorsque le site est en anglais."
   },
-  "hideSuggestedPosts": { "message": "Masquer les publications suggérées" },
-  "hideSuggestedPostsDescription": { "message": "Masquer les publications suggérées et sponsorisées lorsqu’elles sont détectées. Fonctionne lorsque le site est en anglais." },
-  "hideNetworkActivity": { "message": "Masquer l’activité de votre réseau" },
-  "hideNetworkActivityDescription": { "message": "Masquer les publications affichées par les réactions de votre réseau. Fonctionne lorsque le site est en anglais." },
+  "hideSuggestedPosts": {
+    "message": "Masquer les publications suggérées"
+  },
+  "hideSuggestedPostsDescription": {
+    "message": "Masquer les publications suggérées et sponsorisées lorsqu’elles sont détectées. Fonctionne lorsque le site est en anglais."
+  },
+  "hideNetworkActivity": {
+    "message": "Masquer l’activité de votre réseau"
+  },
+  "hideNetworkActivityDescription": {
+    "message": "Masquer les publications affichées par les réactions de votre réseau. Fonctionne lorsque le site est en anglais."
+  },
   "hideFeed": {
     "message": "Masquer le fil"
-  },
-  "hideFeedDescription": {
-    "message": "Masquer la section principale du fil"
   },
   "hideAddToFeed": {
     "message": "Masquer Ajouter au fil"
@@ -388,12 +351,6 @@
   },
   "overlayDistractionBlocked": {
     "message": "Distraction bloquée"
-  },
-  "overlayProductive": {
-    "message": "FocusTube vous aide à rester productif."
-  },
-  "overlayProductiveShort": {
-    "message": "Nous vous aidons à rester productif."
   },
   "goBack": {
     "message": "Retour"
@@ -426,7 +383,7 @@
     "message": "Session de concentration terminée !"
   },
   "focusSessionCompleteToast": {
-    "message": "Bravo ! Faites une pause de $DURATION$ minutes.",
+    "message": "Session terminée. Faites une pause de $DURATION$ minutes.",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -440,10 +397,10 @@
     "message": "Il est temps de reprendre le travail."
   },
   "focusTimerCompleteNotification": {
-    "message": "Minuteur de concentration terminé ! 🎉"
+    "message": "Minuteur de concentration terminé"
   },
   "breakOverNotification": {
-    "message": "Pause terminée ! ⏰"
+    "message": "Pause terminée"
   },
   "notificationBackToWork": {
     "message": "Reprenez le travail. Distractions bloquées."
@@ -459,12 +416,93 @@
   "notificationFocusComplete": {
     "message": "Session de concentration terminée."
   },
-  "catalogLanguage": { "message": "fr" },
-  "platformReddit": { "message": "Reddit" },
-  "modeRedditStrictDescription": { "message": "Masquer les fils sans affichage" },
-  "modeRedditWarnDescription": { "message": "Masquer les fils avec Voir quand même" },
-  "modeRedditPassiveDescription": { "message": "Afficher les fils Reddit" },
-  "redditFeedGuidance": { "message": "La recherche, les publications et les commentaires restent accessibles." },
-  "redditSearch": { "message": "Rechercher sur Reddit" },
-  "catalogDirection": { "message": "ltr" }
+  "catalogLanguage": {
+    "message": "fr"
+  },
+  "platformReddit": {
+    "message": "Reddit"
+  },
+  "modeRedditStrictDescription": {
+    "message": "Masquer les fils sans affichage"
+  },
+  "modeRedditWarnDescription": {
+    "message": "Masquer les fils avec Voir quand même"
+  },
+  "modeRedditPassiveDescription": {
+    "message": "Afficher les fils Reddit"
+  },
+  "redditFeedGuidance": {
+    "message": "La recherche, les publications et les commentaires restent accessibles."
+  },
+  "redditSearch": {
+    "message": "Rechercher sur Reddit"
+  },
+  "catalogDirection": {
+    "message": "ltr"
+  },
+  "welcomePageTitle": {
+    "message": "Choisir les sites - FocusTube"
+  },
+  "welcomeTitle": {
+    "message": "Quels sites vous distraient ?"
+  },
+  "welcomeIntro": {
+    "message": "Cochez les sites sur lesquels FocusTube doit agir. Il n'aura pas accès aux autres."
+  },
+  "welcomeLocked": {
+    "message": "Vos paramètres sont verrouillés jusqu'à la fin du minuteur. Vous pouvez ajouter des sites, mais pas en retirer."
+  },
+  "welcomePromptNote": {
+    "message": "Votre navigateur vous demandera de confirmer."
+  },
+  "welcomeDoneHint": {
+    "message": "Pour changer le niveau de blocage d'un site, ouvrez FocusTube depuis la barre d'outils ou le menu du navigateur."
+  },
+  "welcomeDone": {
+    "message": "FocusTube est actif sur $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeNoneLeft": {
+    "message": "Il ne reste aucun site. FocusTube n'a plus accès à aucun site."
+  },
+  "welcomePickOne": {
+    "message": "Cochez d'abord au moins un site."
+  },
+  "welcomeDenied": {
+    "message": "Le navigateur n'a pas autorisé l'accès, aucun site n'a donc été ajouté. Réessayez et choisissez Autoriser."
+  },
+  "blockTheseSites": {
+    "message": "Bloquer sur ces sites"
+  },
+  "saveSites": {
+    "message": "Enregistrer"
+  },
+  "changeSites": {
+    "message": "Changer les sites"
+  },
+  "chooseSites": {
+    "message": "Choisir les sites"
+  },
+  "noSitesYet": {
+    "message": "Aucun site choisi pour le moment"
+  },
+  "siteBlocksYoutube": {
+    "message": "Shorts et Playables"
+  },
+  "siteBlocksReels": {
+    "message": "Reels et stories"
+  },
+  "siteBlocksTiktok": {
+    "message": "Fils et vidéos"
+  },
+  "siteBlocksLinkedin": {
+    "message": "Le fil d'accueil"
+  },
+  "siteBlocksReddit": {
+    "message": "Fils d'accueil et des communautés"
+  }
 }

@@ -2,7 +2,7 @@
 
 This file tracks evidence and remaining work for external validation. It is not a certification claim.
 
-Last security-tooling review: December 2, 2026. Earlier browser-validation evidence below remains dated separately.
+Last security-tooling review: December 23, 2026. Earlier browser-validation evidence below remains dated separately.
 
 ## Repository Evidence
 
@@ -12,12 +12,13 @@ Last security-tooling review: December 2, 2026. Earlier browser-validation evide
 - CI runs the full test suite on pushes and pull requests.
 - Release packages are built from an allowlist and checked for reproducibility.
 - Extension pages use a self-only CSP and do not load remote code.
-- Runtime permissions are limited to storage, alarms, notifications, and supported sites.
-- Reddit host access (`reddit.com` and `www.reddit.com`) was optional from 2.5.1 through 2.6.0 and is required from 2.6.1. Browsers may hold the update or disable FocusTube until the user accepts. The `scripting` permission is no longer used.
+- Runtime permissions are limited to storage, alarms, notifications, scripting, and the supported sites a user chooses.
+- Reddit host access (`reddit.com` and `www.reddit.com`) was optional from 2.5.1 through 2.6.0 and required in 2.6.1. The unreleased build makes all six sites optional and uses `scripting` to load scripts only on granted sites.
+- On December 23, 2026, an update from 2.6.1 to the unreleased build was simulated in desktop Firefox 156 and Playwright Chromium. Both kept access to all six sites. Not checked: an update delivered by a store, Edge, Firefox for Android, and Chromium's real permission prompt.
 - The full Windows Node 24 gate and Linux package-reproducibility check pass; CI runs the full suite on Node 22.
 - Fixture checks and manual/live checks are recorded separately: fixtures establish deterministic behavior, while manual reports are limited observations and do not establish a complete browser matrix.
 - The 2.4.0 localization work packages eight browser-native catalogs with English as the default. It adds no permissions, CSP allowances, network endpoints, or runtime dependencies, and it leaves storage keys and runtime message identities unchanged.
-- On December 2, 2026, the production-only and full dependency audits report zero vulnerabilities, after `node-forge` 1.4.4 and `cross-spawn` 7.1.2 in the development tooling. No development dependencies are packaged with the extension. See `TESTING.md` for dependency versions and advisory links. No ignore rule is used.
+- On December 23, 2026, the production-only dependency audit reports zero vulnerabilities. The full audit still reports `domutils`, `parse5` and `semver` in the development tooling, after `css-what` 8.1.0, `node-forge` 1.4.4 and `cross-spawn` 7.1.2. No development dependencies are packaged with the extension. See `TESTING.md` for dependency versions and advisory links. No ignore rule is used.
 - On December 2, 2026, the 2.6.0 branch was checked in Firefox Nightly for Android on an emulator (Strict and Warn) and on one phone (Strict only). Not checked: a permanent install through a full Firefox restart, a Reel opened from a real DM, YouTube subscriptions with videos, live Facebook in another language, desktop Firefox, and desktop signed in to accounts.
 - On October 1, an issue reporter confirmed Firefox feed blocking, posts, comments, and search in [issue #49](https://github.com/malekwael229/FocusTube/issues/49#issuecomment-5934030951); the browser version and full matrix were not provided.
 

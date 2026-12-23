@@ -276,9 +276,7 @@ document.addEventListener("DOMContentLoaded", function () {
       setToggle("popup_visible_rd", items.popup_visible_rd);
       setToggle("restrictHiddenPlatforms", items.restrictHiddenPlatforms);
       setToggle("visualHideHiddenPlatforms", items.visualHideHiddenPlatforms);
-      if (document.getElementById("totalBlocked"))
-        document.getElementById("totalBlocked").textContent =
-          items.ft_stats_blocked;
+      showTotalBlocked(items.ft_stats_blocked);
       const accentColor = items.accentColor || "#4facfe";
       applyAccentColor(accentColor);
       document.querySelectorAll(".color-preset").forEach((btn) => {
@@ -286,6 +284,11 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       applyExtensionEnabledState(items.ft_enabled !== false);
     });
+  }
+  function showTotalBlocked(count) {
+    const total = Number(count) || 0;
+    document.getElementById("totalBlocked").textContent = total;
+    document.getElementById("totalBlockedCard").hidden = total === 0;
   }
   function setToggle(id, value) {
     const toggle = document.getElementById(id);
@@ -651,6 +654,7 @@ document.addEventListener("DOMContentLoaded", function () {
       "supportProject",
       "ft_enabled",
       "headerBackBtn",
+      "changeSites",
       "headerGithubBtn",
       "starRepo",
       "rateUs",
@@ -735,10 +739,7 @@ document.addEventListener("DOMContentLoaded", function () {
       updateDisabledState();
     }
     if (changes.ft_stats_blocked) {
-      const blocked = changes.ft_stats_blocked.newValue || 0;
-      if (document.getElementById("totalBlocked")) {
-        document.getElementById("totalBlocked").textContent = blocked;
-      }
+      showTotalBlocked(changes.ft_stats_blocked.newValue);
     }
     for (const [key, { newValue }] of Object.entries(changes)) {
       if (key.startsWith("hide_")) {
@@ -768,6 +769,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
   initPlatformGrid();
+  document.getElementById("changeSites").addEventListener("click", () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+  });
+  globalThis.FT_PLATFORMS.onAccessChanged(applySiteAccess);
   loadSettings();
 });
 function applyAccentColor(color) {
@@ -795,12 +800,10 @@ const platforms = {
       {
         id: "hide_yt_shorts_nav",
         label: msg("hideShortsButton"),
-        desc: msg("hideShortsButtonDescription"),
       },
       {
         id: "hide_yt_shorts_shelves",
         label: msg("hideShortsShelves"),
-        desc: msg("hideShortsShelvesDescription"),
       },
       {
         id: "hide_yt_most_relevant_shelf",
@@ -810,7 +813,6 @@ const platforms = {
       {
         id: "hide_yt_playables",
         label: msg("hidePlayables"),
-        desc: msg("hidePlayablesDescription"),
       },
     ],
   },
@@ -825,7 +827,6 @@ const platforms = {
       {
         id: "hide_ig_reels_nav",
         label: msg("hideReelsButton"),
-        desc: msg("hideInstagramReelsDescription"),
       },
       {
         id: "hide_ig_suggested",
@@ -862,7 +863,6 @@ const platforms = {
       {
         id: "hide_li_feed",
         label: msg("hideFeed"),
-        desc: msg("hideFeedDescription"),
       },
       {
         id: "hide_li_addfeed",
@@ -952,6 +952,7 @@ function syncSelectedPlatformMode() {
   document.querySelectorAll("#modeButtons .mode-btn").forEach((button) => {
     const selected = button.dataset.mode === platformModes[currentPlatform];
     button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", selected);
     const mode = getModesForPlatform(currentPlatform).find(
       (mode) => mode.id === button.dataset.mode,
     );
@@ -984,13 +985,38 @@ function loadPlatformModes() {
     },
   );
 }
+let modeWrites = Promise.resolve();
 function savePlatformMode(id, mode) {
   const modeMap = { S: "strict", W: "warn", P: "allow" };
-  chrome.storage.local.get(["platformSettings"], (result) => {
-    const settings = result.platformSettings || {};
-    settings[id] = modeMap[mode] || "strict";
-    chrome.storage.local.set({ platformSettings: settings });
+  // Saves run one at a time, so quick changes to several sites cannot overwrite each other.
+  modeWrites = modeWrites.then(() => new Promise((resolve) => {
+    chrome.storage.local.get(["platformSettings"], (result) => {
+      if (chrome.runtime.lastError) return resolve();
+      const settings = { ...result.platformSettings, [id]: modeMap[mode] || "strict" };
+      chrome.storage.local.set({ platformSettings: settings }, () => {
+        void chrome.runtime.lastError;
+        resolve();
+      });
+    });
+  }));
+}
+function applySiteAccess(allowed) {
+  const none = allowed.length === 0;
+  globalThis.FT_PLATFORMS.ids.forEach((id) => {
+    const isAllowed = allowed.includes(id);
+    document.querySelector(`.platform-btn[data-platform="${id}"]`).hidden = !isAllowed;
+    document.getElementById(`popup_visible_${id}`).closest(".setting-row").hidden = !isAllowed;
   });
+  document.getElementById("platformIcons").hidden = none;
+  document.querySelector('[data-i18n="platformConfigurationHint"]').hidden = none;
+  document.getElementById("noSites").hidden = !none;
+  document.getElementById("popupVisibilityCard").hidden = none;
+  // With few sites the right column is short, so the About card fills it.
+  const aboutCard = document.getElementById("aboutCard");
+  if (!none && allowed.length <= 3) document.getElementById("sitesColumn").append(aboutCard);
+  else document.querySelector(".settings-columns").after(aboutCard);
+  document.getElementById("changeSites").textContent = none ? msg("chooseSites") : msg("changeSites");
+  if (currentPlatform && !allowed.includes(currentPlatform)) document.getElementById("backBtn").click();
 }
 function initPlatformGrid() {
   const platformGrid = document.getElementById("platformGrid");
@@ -1069,7 +1095,6 @@ function showPlatformDetail(id) {
         const btn = document.createElement("button");
         btn.className = "mode-btn";
         btn.disabled = true;
-        if (platformModes[id] === mode.id) btn.classList.add("selected");
         if (mode.disabled) {
           btn.classList.add("disabled");
           btn.disabled = true;
@@ -1078,8 +1103,6 @@ function showPlatformDetail(id) {
 
         const radio = document.createElement("div");
         radio.className = "mode-radio";
-        radio.style.borderColor =
-          platformModes[id] === mode.id ? mode.color : "";
 
         const dot = document.createElement("div");
         dot.className = "mode-dot";
@@ -1100,21 +1123,12 @@ function showPlatformDetail(id) {
         return btn;
       }),
     );
+    syncSelectedPlatformMode();
     modeContainer.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (timerActive) return;
-        modeContainer.querySelectorAll(".mode-btn").forEach((b) => {
-          b.classList.remove("selected");
-          b.querySelector(".mode-radio").style.borderColor = "";
-        });
-        btn.classList.add("selected");
-        const selectedMode = availableModes.find(
-          (m) => m.id === btn.dataset.mode,
-        );
-        btn.querySelector(".mode-radio").style.borderColor = selectedMode
-          ? selectedMode.color
-          : "";
         platformModes[id] = btn.dataset.mode;
+        syncSelectedPlatformMode();
         savePlatformMode(id, btn.dataset.mode);
         updateBadge(id);
       });
@@ -1148,10 +1162,13 @@ function showPlatformDetail(id) {
             const label = document.createElement("div");
             label.className = "setting-label";
             label.textContent = setting.label;
-            const desc = document.createElement("div");
-            desc.className = "setting-desc";
-            desc.textContent = setting.desc;
-            info.append(label, desc);
+            info.append(label);
+            if (setting.desc) {
+              const desc = document.createElement("div");
+              desc.className = "setting-desc";
+              desc.textContent = setting.desc;
+              info.append(desc);
+            }
 
             const toggle = document.createElement("label");
             toggle.className = "toggle-switch";

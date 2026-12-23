@@ -32,7 +32,7 @@ npm.cmd run test:live -- --setup chrome
 npm.cmd run test:live -- --setup edge
 ```
 
-In the opened extension manager, enable Developer mode, choose **Load unpacked**, and select `dist-release-builds/FocusTube-release-chromium-v2.6.1`. Return to the terminal and press Enter. Do not choose your normal browser profile.
+In the opened extension manager, enable Developer mode, choose **Load unpacked**, and select `dist-release-builds/FocusTube-release-chromium-v2.6.1`. FocusTube then opens its site picker: tick all six sites and allow access, because site checks need it. Return to the terminal and press Enter. Do not choose your normal browser profile.
 
 Sign in only where needed, using your own keyboard in these isolated profiles:
 
@@ -60,7 +60,7 @@ npm.cmd run test:live -- --browsers chrome --sites fb,ig --sites-only
 npm.cmd run test:live -- --browsers chromium
 ```
 
-`chromium` is Playwright's supplementary browser, not evidence for installed Chrome or Edge. `--quick` skips longer timer cases and is for debugging the harness, not release sign-off. Exit 0 means all attempted checks passed; 1 means a mismatch/fatal error; 2 means checks remain blocked. A run with restricted scope is not a complete release matrix.
+`chromium` is Playwright's supplementary browser, not evidence for installed Chrome or Edge. Site access is optional, so its fresh profile and Firefox's temporary add-on start with no sites chosen. Site checks there fail until access is granted. `--quick` skips longer timer cases and is for debugging the harness, not release sign-off. Exit 0 means all attempted checks passed; 1 means a mismatch/fatal error; 2 means checks remain blocked. A run with restricted scope is not a complete release matrix.
 
 Optional binary overrides: `FOCUSTUBE_CHROME`, `FOCUSTUBE_EDGE`, `FOCUSTUBE_FIREFOX`. These select an executable, never a normal user profile.
 

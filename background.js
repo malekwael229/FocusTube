@@ -1,5 +1,5 @@
 if (typeof importScripts === "function" && typeof globalThis.FT_I18N === "undefined") {
-  importScripts("i18n.js");
+  importScripts("i18n.js", "platforms.js", "site-access.js");
 }
 
 const ftMessage = (key, substitutions) =>
@@ -1141,3 +1141,14 @@ chrome.runtime.onStartup.addListener(() => {
   enqueueTimerOperation((done) => reconcilePersistedTimer(true, done));
 });
 enqueueTimerOperation((done) => reconcilePersistedTimer(false, done));
+
+// Opens a page with an optional feedback form after FocusTube is removed.
+function setUninstallPage() {
+  if (!chrome.runtime.setUninstallURL || !chrome.runtime.getManifest) return;
+  const { version } = chrome.runtime.getManifest();
+  chrome.runtime.setUninstallURL(
+    `https://malekwael229.github.io/FocusTube/uninstalled/#version=${version}`,
+    () => consumeRuntimeError(),
+  );
+}
+setUninstallPage();

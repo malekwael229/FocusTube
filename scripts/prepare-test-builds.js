@@ -26,6 +26,8 @@ const generatedZipPattern = /^(?:chromium|firefox)\.zip$|^FocusTube-(?:release-(
 const runtimeFiles = [
   "background.js",
   "i18n.js",
+  "platforms.js",
+  "site-access.js",
   "content-common.js",
   "content-fb.js",
   "content-ig.js",
@@ -39,6 +41,9 @@ const runtimeFiles = [
   "popup.js",
   "options.html",
   "options.js",
+  "welcome.html",
+  "welcome.css",
+  "welcome.js",
   ...localeFiles,
   "icons/icon16.png",
   "icons/icon48.png",

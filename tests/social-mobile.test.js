@@ -29,12 +29,20 @@ const FACEBOOK = `
 const INSTAGRAM = `<main><div data-pagelet="story_tray" id="shelf" style="height:124px"><div style="overflow-x:auto">
   <div role="button" aria-label="Story by fixture, not seen">Story</div></div></div><article id="post">A post</article></main>`;
 
+// On desktop the Stories row itself scrolls sideways, so its cover must not scroll away with it.
+const STORY = '<a href="#story" role="link" aria-label="Story by fixture, not seen" style="flex:none;width:100px;height:120px">Story</a>';
+const ROW = 'id="shelf" style="display:flex;overflow-x:auto;width:340px;height:124px"';
+const INSTAGRAM_WIDE = `<main><div role="presentation" ${ROW}>${STORY.repeat(20)}</div><article id="post">A post</article></main>`;
+const FACEBOOK_WIDE = `<div aria-label="Stories"><div class="xb57i2i" ${ROW}>${STORY.repeat(20)}</div></div><div id="post">A post</div>`;
+
 async function main() {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const site of [
       { name: "Facebook", url: "https://m.facebook.com/", body: FACEBOOK, script: "content-fb.js", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories" },
       { name: "Instagram", url: "https://www.instagram.com/", body: INSTAGRAM, script: "content-ig.js", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories" },
+      { name: "Instagram desktop", url: "https://www.instagram.com/", body: INSTAGRAM_WIDE, script: "content-ig.js", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories", sideways: true },
+      { name: "Facebook desktop", url: "https://www.facebook.com/", body: FACEBOOK_WIDE, script: "content-fb.js", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories", sideways: true },
     ]) {
       const settings = {};
       const context = await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true });
@@ -94,6 +102,12 @@ async function main() {
       const fb = site.name === "Facebook";
       const base = { covered: true, onTop: true, reels: fb ? true : null, feed: fb ? false : null, groups: fb ? false : null, reelShelf: fb ? true : null, reelPost: fb ? false : null, groupShelf: fb ? false : null, post: false };
       check(await state(), base, "default settings");
+      if (site.sideways) {
+        await page.evaluate(() => { document.getElementById("shelf").scrollLeft = 400; });
+        check(await state(), base, "Stories row scrolled sideways");
+        await page.evaluate(() => document.querySelector("#shelf a:last-of-type").focus());
+        check(await state(), base, "last story reached with the keyboard");
+      }
       await change({ [site.stories]: false });
       check(await state(), { ...base, covered: false, onTop: false }, "Stories setting off");
       await change({ [site.stories]: true });

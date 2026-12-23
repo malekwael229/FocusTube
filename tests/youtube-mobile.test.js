@@ -3,6 +3,7 @@
 // Chromium against a reduced live capture. Extension APIs and the network are isolated.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const vm = require("node:vm");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
@@ -28,23 +29,22 @@ function matchPatternToRegExp(pattern) {
   return new RegExp(`^${schemeRe}://${hostRe}${pathRe}$`);
 }
 
-function testManifestsCoverMobileYouTube() {
-  for (const file of ["chrome-manifest.json", "firefox-manifest.json"]) {
-    const manifest = JSON.parse(read(file));
-    const entry = manifest.content_scripts.find((script) => script.js.includes("content-yt.js"));
-    const matches = (url, patterns = []) => patterns.some((pattern) => matchPatternToRegExp(pattern).test(url));
-    for (const url of ["https://m.youtube.com/", "https://m.youtube.com/shorts/abc", "https://m.youtube.com/@channel/shorts"]) {
-      assert.ok(matches(url, entry.matches), `${file} injects into ${url}`);
-      assert.ok(!matches(url, entry.exclude_matches), `${file} does not exclude ${url}`);
-      checks += 2;
-    }
-    assert.ok(matches("https://music.youtube.com/", entry.exclude_matches), `${file} still excludes YouTube Music`);
-    checks++;
+function testSiteListCoversMobileYouTube() {
+  const context = vm.createContext({});
+  vm.runInContext(read("platforms.js"), context);
+  const { origins, excludeMatches } = context.FT_PLATFORMS.get("yt");
+  const matches = (url, patterns) => [...patterns].some((pattern) => matchPatternToRegExp(pattern).test(url));
+  for (const url of ["https://m.youtube.com/", "https://m.youtube.com/shorts/abc", "https://m.youtube.com/@channel/shorts"]) {
+    assert.ok(matches(url, origins), `injects into ${url}`);
+    assert.ok(!matches(url, excludeMatches), `does not exclude ${url}`);
+    checks += 2;
   }
+  assert.ok(matches("https://music.youtube.com/", excludeMatches), "still excludes YouTube Music");
+  checks++;
 }
 
 async function main() {
-  testManifestsCoverMobileYouTube();
+  testSiteListCoversMobileYouTube();
   const browser = await chromium.launch({ headless: true });
   try {
     async function open(pathname, settings = {}) {

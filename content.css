@@ -138,13 +138,12 @@ body.ft-hide-fb-stories.ft-platform-fb
   background-color: transparent !important;
   box-shadow: none !important;
   border: none;
-  filter: drop-shadow(0 10px 15px rgba(79, 172, 254, 0.4));
   user-select: none !important;
   -webkit-user-drag: none;
 }
 .focus-tube-card h1 {
   font-size: 24px !important;
-  margin: 0 0 12px 0 !important;
+  margin: 0 0 28px 0 !important;
   color: #1d1d1f !important;
   font-weight: 600 !important;
   font-family: inherit !important;
@@ -180,7 +179,7 @@ body.ft-hide-fb-stories.ft-platform-fb
   z-index: 2147483647;
 }
 .focus-tube-btn-primary {
-  background: #007aff !important;
+  background: #0066d6 !important;
   color: white !important;
 }
 .focus-tube-btn-secondary {
@@ -207,12 +206,11 @@ body.ft-scroll-lock {
   height: 64px;
   border-radius: 16px;
   margin-bottom: 16px;
-  filter: drop-shadow(0 4px 8px rgba(79, 172, 254, 0.3));
 }
 .ft-linkedin-overlay h3 {
   font-size: 16px;
   font-weight: 600;
-  margin: 0 0 8px 0;
+  margin: 0 0 16px 0;
   color: #1d1d1f;
 }
 .ft-linkedin-overlay.dark h3 {
@@ -232,7 +230,7 @@ body.ft-scroll-lock {
   font-weight: 600;
   border: none;
   border-radius: 99px;
-  background: #007aff;
+  background: #0066d6;
   color: #fff;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -274,7 +272,7 @@ body.ft-platform-li aside.scaffold-layout__aside {
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, rgb(79, 172, 254) 0%, rgb(0, 242, 254) 100%);
+  background: rgb(79, 172, 254);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -282,7 +280,7 @@ body.ft-platform-li aside.scaffold-layout__aside {
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: #fff;
+  color: #0b1222;
   z-index: 100;
   border-radius: 8px;
   overflow: hidden;
@@ -292,8 +290,9 @@ body.ft-platform-li aside.scaffold-layout__aside {
 }
 /* Opaque so the hidden cards don't show through. */
 .ft-stories-overlay.dark {
-  background: linear-gradient(135deg, rgb(30, 30, 30) 0%, rgb(40, 40, 40) 100%);
+  background: rgb(30, 30, 30);
   border: 1px solid rgba(79, 172, 254, 0.3);
+  color: #fff;
 }
 
 .focus-tube-warning[dir="rtl"],
@@ -324,12 +323,9 @@ body.ft-platform-li aside.scaffold-layout__aside {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 
-/* Collapsed "suggested / sponsored" feed posts on Instagram.
-   The collapse itself is gated on the body class, so turning the setting off
-   reveals every post immediately, before any script has run. */
+/* Gated on the body class, so turning the setting off shows every post at once. */
 body.ft-hide-ig-suggested.ft-platform-ig
   article.ft-ig-collapsed
   > *:not(.ft-ig-stub) {
@@ -386,7 +382,7 @@ body.ft-hide-ig-suggested.ft-platform-ig article.ft-ig-collapsed {
   font-family: inherit;
   border: none;
   border-radius: 99px;
-  background: #007aff;
+  background: #0066d6;
   color: #fff;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -402,11 +398,7 @@ body.ft-hide-ig-suggested.ft-platform-ig article.ft-ig-collapsed {
   opacity: 0.85;
 }
 
-/* LinkedIn: posts from outside your network, and promoted posts. Same shape
-   as the Instagram blocks - the collapse is gated on the body class so
-   turning the setting off reveals everything before any script runs, and the
-   height lives on our own stub because LinkedIn blanks the style attribute on
-   its own nodes. */
+/* Gated on the body class like Instagram. The height is on our stub because LinkedIn blanks inline styles. */
 body.ft-hide-li-suggested.ft-platform-li
   .ft-li-collapsed
   > *:not(.ft-li-stub) {
@@ -440,12 +432,11 @@ body.ft-hide-li-suggested.ft-platform-li .ft-li-collapsed {
   height: 64px;
   flex: 0 0 auto;
   margin-bottom: 16px;
-  filter: drop-shadow(0 4px 8px rgba(79, 172, 254, 0.3));
 }
 .ft-li-stub h3 {
   font-size: 16px;
   font-weight: 600;
-  margin: 0 0 8px 0;
+  margin: 0 0 16px 0;
   color: #1d1d1f;
 }
 .ft-li-stub.dark h3 {
@@ -468,7 +459,7 @@ body.ft-hide-li-suggested.ft-platform-li .ft-li-collapsed {
   font-family: inherit;
   border: none;
   border-radius: 99px;
-  background: #007aff;
+  background: #0066d6;
   color: #fff;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -514,7 +505,6 @@ html.ft-reddit-feed-transition shreddit-feed {
   height: 64px;
   border-radius: 16px;
   margin-bottom: 16px;
-  filter: drop-shadow(0 4px 8px rgba(79, 172, 254, 0.3));
 }
 .ft-reddit-notice-copy h2 {
   margin: 0 0 8px;
@@ -563,7 +553,7 @@ html.ft-reddit-feed-transition shreddit-feed {
   opacity: 0.85;
 }
 .ft-reddit-notice-search {
-  background: #007aff;
+  background: #0066d6;
   color: #fff;
 }
 .ft-reddit-notice-reveal {

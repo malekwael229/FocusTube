@@ -18,7 +18,7 @@
     "message": "Nonaktif"
   },
   "locked": {
-    "message": "TERKUNCI"
+    "message": "Terkunci"
   },
   "hideUiDistractions": {
     "message": "Sembunyikan gangguan antarmuka"
@@ -71,7 +71,7 @@
     "message": "Tampilkan peringatan sebelum masuk"
   },
   "modePassiveDescription": {
-    "message": "Penjelajahan normal"
+    "message": "Tidak ada yang diblokir. Opsi sembunyikan yang aktif tetap berlaku."
   },
   "modeLinkedinStrictDescription": {
     "message": "Menyembunyikan beranda dan elemen yang mengganggu"
@@ -80,7 +80,7 @@
     "message": "Menyembunyikan beranda dan mengizinkan \"Tetap Tampilkan\""
   },
   "modeLinkedinPassiveDescription": {
-    "message": "Tidak menyembunyikan apa pun"
+    "message": "Tampilkan feed. Filter postingan tetap berlaku."
   },
   "blockingMode": {
     "message": "Mode Pemblokiran"
@@ -89,7 +89,7 @@
     "message": "Penyembunyian Visual"
   },
   "platformConfigurationHint": {
-    "message": "Klik platform untuk mengatur mode pemblokiran"
+    "message": "Pilih situs untuk mengatur mode pemblokiran"
   },
   "focus": {
     "message": "Fokus"
@@ -169,32 +169,20 @@
   "focusTimer": {
     "message": "Pengatur Waktu Fokus"
   },
-  "focusTimerDescription": {
-    "message": "Atur preferensi sesi fokus Anda"
-  },
   "focusDuration": {
     "message": "Durasi Fokus"
-  },
-  "focusDurationDescription": {
-    "message": "Lama setiap sesi fokus"
   },
   "breakDuration": {
     "message": "Durasi Istirahat"
   },
-  "breakDurationDescription": {
-    "message": "Lama istirahat di antara sesi"
-  },
   "autoStartBreaks": {
     "message": "Mulai Istirahat Otomatis"
-  },
-  "autoStartBreaksDescription": {
-    "message": "Mulai pengatur waktu istirahat secara otomatis setelah fokus berakhir"
   },
   "showBreakButton": {
     "message": "Tampilkan Tombol Istirahat"
   },
   "showBreakButtonDescription": {
-    "message": "Tampilkan tombol \"Istirahat\" di pop-up selama fokus"
+    "message": "Tampilkan tombol \"Istirahat\" di pop-up saat sesi fokus berakhir"
   },
   "lockSettingsDuringTimer": {
     "message": "Kunci Pengaturan Selama Pengatur Waktu"
@@ -203,10 +191,7 @@
     "message": "Cegah perubahan saat Pengatur Waktu Fokus aktif"
   },
   "popupVisibility": {
-    "message": "Visibilitas Pop-up"
-  },
-  "popupVisibilityDescription": {
-    "message": "Pilih platform yang muncul di pop-up"
+    "message": "Situs di pop-up"
   },
   "showPlatform": {
     "message": "Tampilkan $PLATFORM$",
@@ -217,22 +202,13 @@
     }
   },
   "restrictHiddenPlatforms": {
-    "message": "Batasi Platform Tersembunyi"
+    "message": "Blokir situs tersembunyi"
   },
   "restrictHiddenPlatformsDescription": {
-    "message": "Terapkan aturan pemblokiran meskipun disembunyikan dari pop-up"
+    "message": "Tetap memblokir situs yang kamu sembunyikan dari pop-up"
   },
   "visualHidingHidden": {
-    "message": "Penyembunyian Visual pada Platform Tersembunyi"
-  },
-  "visualHidingHiddenDescription": {
-    "message": "Sembunyikan elemen yang mengganggu pada platform tersembunyi"
-  },
-  "notifications": {
-    "message": "Notifikasi"
-  },
-  "notificationsDescription": {
-    "message": "Kelola peringatan dan pengingat"
+    "message": "Terapkan opsi sembunyikan di situs tersembunyi"
   },
   "systemNotifications": {
     "message": "Notifikasi Sistem"
@@ -242,9 +218,6 @@
   },
   "dataPrivacy": {
     "message": "Data & Privasi"
-  },
-  "dataPrivacyDescription": {
-    "message": "Kelola data dan statistik Anda"
   },
   "import": {
     "message": "Impor"
@@ -259,7 +232,7 @@
     "message": "Hapus Semua"
   },
   "starRepo": {
-    "message": "Beri Bintang pada Repositori"
+    "message": "Beri bintang di GitHub"
   },
   "reportIssue": {
     "message": "Laporkan Masalah"
@@ -271,9 +244,6 @@
         "content": "$1"
       }
     }
-  },
-  "aboutDescription": {
-    "message": "Ekstensi peramban sumber terbuka yang membantu Anda tetap fokus dengan memblokir konten video pendek yang mengganggu."
   },
   "select": {
     "message": "Pilih"
@@ -316,14 +286,8 @@
   "hideShortsButton": {
     "message": "Sembunyikan Tombol Shorts"
   },
-  "hideShortsButtonDescription": {
-    "message": "Sembunyikan tautan Shorts di bilah samping"
-  },
   "hideShortsShelves": {
     "message": "Sembunyikan Bagian Shorts"
-  },
-  "hideShortsShelvesDescription": {
-    "message": "Sembunyikan bagian Shorts di beranda"
   },
   "hideMostRelevantShelf": {
     "message": "Sembunyikan Bagian \"Paling Relevan\""
@@ -337,9 +301,6 @@
   "hidePlayables": {
     "message": "Sembunyikan Playables"
   },
-  "hidePlayablesDescription": {
-    "message": "Sembunyikan bagian Playables dan tautan navigasinya di YouTube"
-  },
   "hideStories": {
     "message": "Sembunyikan Stories"
   },
@@ -352,9 +313,6 @@
   "hideReelsButton": {
     "message": "Sembunyikan Tombol Reels"
   },
-  "hideInstagramReelsDescription": {
-    "message": "Sembunyikan tab Reels di navigasi"
-  },
   "hideFacebookReelsDescription": {
     "message": "Sembunyikan tautan Reels dan deretan Reels di feed"
   },
@@ -364,15 +322,20 @@
   "hidePeopleYouMightKnowDescription": {
     "message": "Sembunyikan saran orang di beranda. Berfungsi paling baik saat situs menggunakan bahasa Inggris."
   },
-  "hideSuggestedPosts": { "message": "Sembunyikan postingan yang disarankan" },
-  "hideSuggestedPostsDescription": { "message": "Sembunyikan postingan yang disarankan dan bersponsor saat terdeteksi. Berfungsi saat situs menggunakan bahasa Inggris." },
-  "hideNetworkActivity": { "message": "Sembunyikan aktivitas jaringan" },
-  "hideNetworkActivityDescription": { "message": "Sembunyikan postingan yang ditampilkan dari reaksi jaringan Anda. Berfungsi saat situs menggunakan bahasa Inggris." },
+  "hideSuggestedPosts": {
+    "message": "Sembunyikan postingan yang disarankan"
+  },
+  "hideSuggestedPostsDescription": {
+    "message": "Sembunyikan postingan yang disarankan dan bersponsor saat terdeteksi. Berfungsi saat situs menggunakan bahasa Inggris."
+  },
+  "hideNetworkActivity": {
+    "message": "Sembunyikan aktivitas jaringan"
+  },
+  "hideNetworkActivityDescription": {
+    "message": "Sembunyikan postingan yang ditampilkan dari reaksi jaringan Anda. Berfungsi saat situs menggunakan bahasa Inggris."
+  },
   "hideFeed": {
     "message": "Sembunyikan Beranda"
-  },
-  "hideFeedDescription": {
-    "message": "Sembunyikan bagian beranda utama"
   },
   "hideAddToFeed": {
     "message": "Sembunyikan Tambahkan ke Beranda"
@@ -388,12 +351,6 @@
   },
   "overlayDistractionBlocked": {
     "message": "Gangguan Diblokir"
-  },
-  "overlayProductive": {
-    "message": "FocusTube membantu Anda tetap produktif."
-  },
-  "overlayProductiveShort": {
-    "message": "Kami membantu Anda tetap produktif."
   },
   "goBack": {
     "message": "Kembali"
@@ -426,7 +383,7 @@
     "message": "Sesi Fokus Selesai!"
   },
   "focusSessionCompleteToast": {
-    "message": "Kerja bagus! Istirahatlah selama $DURATION$ menit.",
+    "message": "Sesi selesai. Istirahatlah selama $DURATION$ menit.",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -440,10 +397,10 @@
     "message": "Saatnya kembali bekerja."
   },
   "focusTimerCompleteNotification": {
-    "message": "Pengatur Waktu Fokus Selesai! 🎉"
+    "message": "Pengatur waktu fokus selesai"
   },
   "breakOverNotification": {
-    "message": "Waktu Istirahat Selesai! ⏰"
+    "message": "Waktu istirahat selesai"
   },
   "notificationBackToWork": {
     "message": "Kembali bekerja. Gangguan diblokir."
@@ -459,12 +416,93 @@
   "notificationFocusComplete": {
     "message": "Sesi fokus selesai."
   },
-  "catalogLanguage": { "message": "id" },
-  "platformReddit": { "message": "Reddit" },
-  "modeRedditStrictDescription": { "message": "Sembunyikan feed tanpa tampilkan" },
-  "modeRedditWarnDescription": { "message": "Sembunyikan feed dengan Lihat Saja" },
-  "modeRedditPassiveDescription": { "message": "Tampilkan feed Reddit" },
-  "redditFeedGuidance": { "message": "Pencarian, postingan, dan komentar tetap tersedia." },
-  "redditSearch": { "message": "Cari di Reddit" },
-  "catalogDirection": { "message": "ltr" }
+  "catalogLanguage": {
+    "message": "id"
+  },
+  "platformReddit": {
+    "message": "Reddit"
+  },
+  "modeRedditStrictDescription": {
+    "message": "Sembunyikan feed tanpa tampilkan"
+  },
+  "modeRedditWarnDescription": {
+    "message": "Sembunyikan feed dengan Lihat Saja"
+  },
+  "modeRedditPassiveDescription": {
+    "message": "Tampilkan feed Reddit"
+  },
+  "redditFeedGuidance": {
+    "message": "Pencarian, postingan, dan komentar tetap tersedia."
+  },
+  "redditSearch": {
+    "message": "Cari di Reddit"
+  },
+  "catalogDirection": {
+    "message": "ltr"
+  },
+  "welcomePageTitle": {
+    "message": "Pilih situs - FocusTube"
+  },
+  "welcomeTitle": {
+    "message": "Situs mana yang mengalihkan perhatianmu?"
+  },
+  "welcomeIntro": {
+    "message": "Centang situs tempat FocusTube harus bekerja. FocusTube tidak mendapat akses ke situs lainnya."
+  },
+  "welcomeLocked": {
+    "message": "Pengaturanmu terkunci sampai timer selesai. Kamu bisa menambah situs, tetapi tidak bisa menghapusnya."
+  },
+  "welcomePromptNote": {
+    "message": "Browser akan meminta konfirmasi."
+  },
+  "welcomeDoneHint": {
+    "message": "Untuk mengubah tingkat pemblokiran situs, buka FocusTube dari toolbar atau menu browser."
+  },
+  "welcomeDone": {
+    "message": "FocusTube aktif di $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeNoneLeft": {
+    "message": "Tidak ada situs tersisa. FocusTube tidak lagi memiliki akses ke situs mana pun."
+  },
+  "welcomePickOne": {
+    "message": "Centang minimal satu situs dulu."
+  },
+  "welcomeDenied": {
+    "message": "Browser tidak mengizinkan akses, jadi tidak ada situs yang ditambahkan. Coba lagi dan pilih Izinkan."
+  },
+  "blockTheseSites": {
+    "message": "Blokir di situs ini"
+  },
+  "saveSites": {
+    "message": "Simpan perubahan"
+  },
+  "changeSites": {
+    "message": "Ubah situs"
+  },
+  "chooseSites": {
+    "message": "Pilih situs"
+  },
+  "noSitesYet": {
+    "message": "Belum ada situs yang dipilih"
+  },
+  "siteBlocksYoutube": {
+    "message": "Shorts dan Playables"
+  },
+  "siteBlocksReels": {
+    "message": "Reels dan Stories"
+  },
+  "siteBlocksTiktok": {
+    "message": "Feed dan video"
+  },
+  "siteBlocksLinkedin": {
+    "message": "Feed beranda"
+  },
+  "siteBlocksReddit": {
+    "message": "Feed beranda dan komunitas"
+  }
 }

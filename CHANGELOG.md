@@ -4,6 +4,24 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
+- New installs start by asking which sites to block on. FocusTube asks the browser for access to those sites only, and the popup and options page show only them. Use **Change sites** in the options page to add or remove one.
+- Updating keeps the sites you already have.
+- Access to all six sites is now optional, including Reddit. This brings back the `scripting` permission, which loads FocusTube on the sites you chose. It shows no install warning.
+- Simpler popup, options page and block screens: flat colors in place of most gradients and glows, three sites per row in the popup, no filler descriptions, and larger tiles on the site picker. Off switches are easier to see, and the colored card edges are gone.
+- Options now say "site" everywhere. "Popup Visibility" is **Sites in the popup**, "Restrict Hidden Platforms" is **Block hidden sites**, and "Visual Hiding on Hidden" is **Apply hide options on hidden sites**. System Notifications moved into Focus Timer, and Total Blocked appears once something has been blocked.
+- Strict, Warn and Passive in the popup can be reached and changed with the keyboard. The options page now tells screen readers which mode is selected.
+- The Passive description now says that hide options still apply. The "Take Break" setting now says the button appears when a focus session ends.
+- Darker or lighter text on buttons, badges, descriptions and page overlays makes them easier to read. The popup follows the system's reduced-motion setting.
+- Timer notifications no longer use emoji.
+- Data & Privacy now sits under Focus Timer in the options page, so the two columns end level.
+- Stopping the timer and starting it again right away no longer hides the countdown.
+- Changing the mode on several sites very quickly now saves every change.
+- An open popup now follows **Hide UI distractions** when it is changed somewhere else.
+- Hidden Stories on Instagram and Facebook, and the hidden LinkedIn feed, can no longer be scrolled back into view. Videos in the hidden LinkedIn feed now pause.
+- Hiding suggested and network-activity posts on LinkedIn works again after LinkedIn changed its icons, and now also covers people with a title such as "PhD" after their name.
+- After FocusTube is removed, the browser opens a page on the FocusTube website with a link to an optional feedback form hosted by Tally. The form opens only if you choose it, and its link includes your FocusTube version.
+- Updated `css-what` in the development tools to 8.1.0. Nothing in the shipped extension changes.
+
 ## [2.6.1] - 2026-12-02
 
 - Reddit works from install again, like the other sites. Its access is required, so there is no **Allow Reddit access** step in the popup or options page.

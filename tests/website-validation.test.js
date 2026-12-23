@@ -14,6 +14,7 @@ const pages = [
   { file: "block-tiktok-feed/index.html", url: `${base}block-tiktok-feed/` },
   { file: "block-facebook-reels/index.html", url: `${base}block-facebook-reels/` },
   { file: "block-linkedin-feed/index.html", url: `${base}block-linkedin-feed/` },
+  { file: "block-reddit-feed/index.html", url: `${base}block-reddit-feed/` },
 ];
 const stores = [
   "https://chromewebstore.google.com/detail/focustube-distraction-blo/ppdjgkniggbikifojmkindmbhppmoell",
@@ -174,6 +175,35 @@ for (const [userAgent, preferred] of [
     } },
   }, { timeout: 1000 });
   for (const button of buttons) assert.equal(button.primary, button.dataset.store === preferred, `Wrong preferred CTA for ${userAgent}`);
+}
+
+// The uninstall page is not indexed, contacts nobody on load, and passes only a
+// well-formed version to the optional form.
+const form = "https://tally.so/r/OQ7bkp";
+const uninstalled = fs.readFileSync(path.join(root, "uninstalled", "index.html"), "utf8");
+assert.ok(uninstalled.includes('<meta name="robots" content="noindex">'), "Uninstall page must not be indexed");
+assert.ok(uninstalled.includes(`id="feedback-link" href="${form}"`), "Uninstall page needs the feedback link");
+assert.equal(/<(iframe|object|embed|form)[ >]/i.test(uninstalled), false, "Uninstall page must not load embeds");
+assert.equal(tracking.test(uninstalled), false, "Uninstall page contains tracking code");
+assert.equal(getSingleScript(uninstalled, "uninstalled/index.html")[2].trim(), "", "Uninstall page must not inline code");
+for (const match of uninstalled.matchAll(/<(?:img|script|link)[^>]* (?:src|href)="([^"]+)"/gi)) {
+  assert.ok(localTarget(`${base}uninstalled/`, match[1]), `Uninstall page loads a remote file: ${match[1]}`);
+}
+const uninstallScript = fs.readFileSync(path.join(root, "assets", "uninstalled.js"), "utf8");
+for (const [hash, expected] of [
+  ["#version=2.7.0", `${form}?version=2.7.0`],
+  ["", form],
+  ["#version=", form],
+  ["#version=1.0&x=1", `${form}?version=1.0`],
+  ["#version=2.7.0%26site%3Dx", form],
+  ["#version=javascript:alert(1)", form],
+]) {
+  const link = { href: form };
+  vm.runInNewContext(uninstallScript, {
+    location: { hash }, URLSearchParams,
+    document: { getElementById: () => link },
+  }, { timeout: 1000 });
+  assert.equal(link.href, expected, `Wrong feedback link for ${hash}`);
 }
 
 const robots = fs.readFileSync(path.join(root, "robots.txt"), "utf8");

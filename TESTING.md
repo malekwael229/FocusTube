@@ -12,9 +12,13 @@ npm.cmd ci
 npx.cmd playwright install chromium
 ```
 
-The repository requires Node.js 20 or newer. The test dependencies are pinned in `package-lock.json`, including Playwright and `web-ext` 10.8.0.
+The repository requires Node.js 20.19 or newer in the 20.x line, or 22.12 or newer; the pinned `css-what` does not load in the Firefox lint on other versions. The test dependencies are pinned in `package-lock.json`, including Playwright and `web-ext` 10.8.0.
 
-On December 2, 2026, the production-only and full audits both report zero vulnerabilities. `node-forge` 1.4.4 fixes [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), reached through development-only `web-ext`, and `cross-spawn` 7.1.2 fixes [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), reached through development-only ESLint. Neither is part of FocusTube's build/lint output or shipped extension. Audit output is not suppressed.
+On December 23, 2026, the production-only audit reports zero vulnerabilities. The full audit reports advisories in three development-only packages under `web-ext`: `domutils` (six, including [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w)), `parse5` ([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)) and `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). `domutils` stays at 3.2.2 because 4.x removes functions that the current `cheerio` release calls, which stops the Firefox lint. It needs a new `cheerio` release.
+
+An override selects `css-what` 8.1.0, which `web-ext` brings in. It fixes [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4). Remove it when `web-ext` brings in a `cheerio` release that uses `css-what` 8.1.0 or newer.
+
+`node-forge` 1.4.4 fixes [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), reached through development-only `web-ext`, and `cross-spawn` 7.1.2 fixes [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), reached through development-only ESLint. Neither is part of FocusTube's build/lint output or shipped extension. Audit output is not suppressed.
 
 The installed tooling tree fixes [GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q) with `source-map-js` 1.2.2 and [GHSA-pqg4-j6r4-53mv](https://github.com/advisories/GHSA-pqg4-j6r4-53mv) with `shell-quote` 1.11.0. A scoped override selects `fx-runner` 1.7.0 under `web-ext` 10.8.0; this upstream runner release updates the dependency without changing its runtime JavaScript. Remove the override when a compatible `web-ext` release includes that runner. The earlier `image-size` 2.0.4 fix remains in place.
 
@@ -75,7 +79,7 @@ These bounded generated tests run in `test:all`; they are not continuous fuzzing
 
 The deterministic suites cover:
 
-- Manifest parsing, permission and CSP checks, per-platform content-script splitting, icon metadata, and the package allowlist.
+- Manifest parsing, permission and CSP checks, per-site script registration, icon metadata, and the package allowlist.
 - Localization checks verify the canonical English catalog, referenced-key and placeholder integrity, all eight packaged catalogs, default English manifest fallback, script order, package inclusion, localized text and accessibility attributes, substitution parsing, safe fallback behavior, scoped host-page localization, resolved-catalog language and direction metadata for supported Arabic and unsupported Japanese/right-to-left browser locales, and stable internal storage keys and message types.
 - Background initialization restores future alarms without consuming expired state. Explicit browser startup completes an overdue timer once when its primary alarm matches, regardless of startup and alarm event order, and otherwise cleans expired state silently. A primary alarm lookup failure preserves the timer and defers reconciliation, future-alarm recreation failure schedules bounded identity-safe recovery, and expired cleanup revalidates timer identity before removal. Stale or mismatched alarms have no side effects.
 - Regression checks verify that `background.js` is the only timer-state mutation authority, `ft_enabled` mutations and timer mutations are requested through serialized background messages, operation-owned enable markers retire on same-value and no-event paths, external `ft_enabled=false` cleanup works without an enabled timer and removes timer state before alarm clear, partial `storage.onChanged` events do not reconstruct timers, and settings replacement is limited to extension-page senders validated by runtime ID and runtime URL origin.
@@ -87,6 +91,7 @@ The deterministic suites cover:
 - Selector and mutation regressions cover bounded LinkedIn feed and sidebar matching, targeted platform hiding, cleanup of pending checks when a platform is disabled, and bounded YouTube inline hiding for late-loaded surfaces. The broad YouTube body observer schedules an animation-frame pass without filtering individual mutation trees or running route checks; route enforcement is covered through navigation, settings-change, and lifecycle paths.
 - Background message regressions verify that null, undefined, primitive, array, and invalid-JSON request shapes are rejected without breaking valid commands.
 - Cleanup of the pre-body `ensureBody()` observer and scoped Facebook Stories selectors.
+- Site access (`test:site-access`): the picker on install, script registration for granted sites, removal, denied requests, the settings lock, and an update from required access. Chromium's permission prompt is replaced by a stub, so the prompt itself is a manual check.
 - Popup and options rendering, mode and visual-hiding settings, storage persistence after reload, timer start and stop, and removal of retired settings.
 - Chromium fixture behavior for YouTube, Instagram, TikTok, Facebook, and LinkedIn, including route blocking, Warn-mode media recovery, late DOM content, SPA navigation events where covered, and platform-specific visual hiding.
 
