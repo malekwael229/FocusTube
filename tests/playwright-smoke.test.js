@@ -11,6 +11,7 @@ function getOption(name) {
   return index >= 0 ? process.argv[index + 1] : undefined;
 }
 
+const { createGrantedBuild } = require("./granted-build");
 const chromiumBuild = path.resolve(
   getOption("--build-dir") ||
     process.env.FOCUSTUBE_CHROMIUM_BUILD ||
@@ -54,43 +55,6 @@ function assertNoText(source, pattern, label) {
   assert.doesNotMatch(source, pattern, label);
 }
 
-function assertPerPlatformContentScripts(manifest, label) {
-  const expectedPlatformScripts = [
-    ["*://*.youtube.com/*", "content-yt.js"],
-    ["*://*.instagram.com/*", "content-ig.js"],
-    ["*://*.tiktok.com/*", "content-tt.js"],
-    ["*://*.facebook.com/*", "content-fb.js"],
-    ["*://*.linkedin.com/*", "content-li.js"],
-    ["*://reddit.com/*", "content-rd.js"],
-  ];
-
-  assert.equal(
-    manifest.content_scripts.length,
-    expectedPlatformScripts.length,
-    `${label} should have one content script entry per platform`,
-  );
-
-  expectedPlatformScripts.forEach(([match, platformScript]) => {
-    const entry = manifest.content_scripts.find((script) =>
-      script.matches.includes(match),
-    );
-
-    assert.ok(entry, `${label} missing content script entry for ${match}`);
-    assert.deepEqual(
-      entry.matches,
-      platformScript === "content-rd.js" ? ["*://reddit.com/*", "*://www.reddit.com/*"] : [match],
-      `${label} ${match} matches`,
-    );
-    assert.deepEqual(entry.css, ["content.css"], `${label} ${match} css`);
-    assert.deepEqual(
-      entry.js,
-      ["i18n.js", "content-common.js", platformScript],
-      `${label} ${match} js`,
-    );
-    assert.equal(entry.run_at, "document_start", `${label} ${match} run_at`);
-  });
-}
-
 function verifyManifests() {
   const chromeManifest = readJson("chrome-manifest.json");
   const firefoxManifest = readJson("firefox-manifest.json");
@@ -99,7 +63,7 @@ function verifyManifests() {
   assert.ok(fs.existsSync(buildManifestPath), `${buildManifestPath} is missing`);
   const buildManifest = JSON.parse(fs.readFileSync(buildManifestPath, "utf8"));
 
-  const expectedApiPermissions = ["storage", "alarms", "notifications"];
+  const expectedApiPermissions = ["storage", "alarms", "notifications", "scripting"];
   const expectedHosts = [
     "*://*.youtube.com/*",
     "*://*.instagram.com/*",
@@ -132,27 +96,27 @@ function verifyManifests() {
     "Unexpected Chromium API permissions",
   );
   assertSameMembers(
-    chromeManifest.host_permissions,
+    chromeManifest.optional_host_permissions,
     expectedHosts,
-    "Unexpected Chromium host permissions",
+    "Unexpected Chromium optional host permissions",
   );
   assertSameMembers(
     firefoxManifest.permissions,
-    [...expectedApiPermissions, ...expectedHosts],
+    expectedApiPermissions,
     "Unexpected Firefox permissions",
   );
-  assert.equal(chromeManifest.optional_host_permissions, undefined, "Chromium has no optional hosts");
-  assert.equal(firefoxManifest.optional_permissions, undefined, "Firefox has no optional permissions");
-  assertPerPlatformContentScripts(chromeManifest, "Chromium manifest");
-  assertPerPlatformContentScripts(buildManifest, "Chromium test build manifest");
-  assertPerPlatformContentScripts(firefoxManifest, "Firefox manifest");
+  assertSameMembers(firefoxManifest.optional_permissions, expectedHosts, "Unexpected Firefox optional permissions");
+  for (const manifest of [chromeManifest, buildManifest, firefoxManifest]) {
+    assert.equal(manifest.host_permissions, undefined, "No site access is required");
+    assert.equal(manifest.content_scripts, undefined, "Site scripts load only for chosen sites");
+  }
   assertNoText(JSON.stringify(chromeManifest), /hide_ig_feed_reels/, "Chromium manifest has removed setting");
   assertNoText(JSON.stringify(firefoxManifest), /hide_ig_feed_reels/, "Firefox manifest has removed setting");
   pass("manifests parse and permission sets match expectations");
 }
 
-function runRegressionAssertions() {
-  require(path.join(root, "tests", "regression.test.js"));
+async function runRegressionAssertions() {
+  await require(path.join(root, "tests", "regression.test.js"));
   pass("regression assertions pass");
 }
 
@@ -2083,7 +2047,7 @@ async function verifyRedditRuntime(context, extensionId) {
     });
     const granted = await settingsPage.evaluate(() => new Promise((resolve) =>
       chrome.permissions.contains({ origins: ["*://reddit.com/*", "*://www.reddit.com/*"] }, resolve)));
-    assert.equal(granted, true, "Reddit access is granted at install");
+    assert.equal(granted, true, "the test build starts with Reddit allowed");
     await page.goto("https://www.reddit.com/r/test/", { waitUntil: "domcontentloaded" });
     await page.locator(".ft-reddit-feed-notice").waitFor();
     assert.equal(await page.locator("shreddit-feed").evaluate((feed) => getComputedStyle(feed).display), "none");
@@ -2102,7 +2066,7 @@ async function verifyRedditRuntime(context, extensionId) {
     await settingsPage.close();
     await context.unroute(routePattern, routeHandler);
   }
-  pass("packaged Reddit script hides the feed from install, with no access prompt");
+  pass("packaged Reddit script hides the feed once the site is allowed");
 }
 
 async function verifyYouTubeShortsRedirectFixture(context, extensionId) {
@@ -2146,13 +2110,14 @@ async function verifyYouTubeShortsRedirectFixture(context, extensionId) {
   pass("YouTube Shorts strict mode prefers the in-app Home navigation");
 }
 
+let grantedBuild;
 async function verifyYouTubeShorts(chromium) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "focustube-live-shorts-"));
   let context;
   try {
     context = await chromium.launchPersistentContext(profile, {
       headless: false,
-      args: [`--disable-extensions-except=${chromiumBuild}`, `--load-extension=${chromiumBuild}`, "--no-first-run"],
+      args: [`--disable-extensions-except=${grantedBuild}`, `--load-extension=${grantedBuild}`, "--no-first-run"],
     });
     const page = await context.newPage();
     let response;
@@ -2183,13 +2148,14 @@ async function runBrowserSmoke() {
     `Missing Chromium test build folder: ${chromiumBuild}`,
   );
 
+  grantedBuild = createGrantedBuild(chromiumBuild);
   const { chromium } = requirePlaywright();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "focustube-smoke-"));
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: false,
     args: [
-      `--disable-extensions-except=${chromiumBuild}`,
-      `--load-extension=${chromiumBuild}`,
+      `--disable-extensions-except=${grantedBuild}`,
+      `--load-extension=${grantedBuild}`,
       "--disable-default-apps",
       "--no-first-run",
     ],
@@ -2249,8 +2215,8 @@ async function runBrowserSmoke() {
     locale: "ar",
     env: { ...process.env, LANGUAGE: "ar", LANG: "C.UTF-8" },
     args: [
-      `--disable-extensions-except=${chromiumBuild}`,
-      `--load-extension=${chromiumBuild}`,
+      `--disable-extensions-except=${grantedBuild}`,
+      `--load-extension=${grantedBuild}`,
       "--disable-default-apps",
       "--no-first-run",
       "--lang=ar",
@@ -2273,8 +2239,8 @@ async function runBrowserSmoke() {
     locale: "ja",
     env: { ...process.env, LANGUAGE: "ja", LANG: "C.UTF-8" },
     args: [
-      `--disable-extensions-except=${chromiumBuild}`,
-      `--load-extension=${chromiumBuild}`,
+      `--disable-extensions-except=${grantedBuild}`,
+      `--load-extension=${grantedBuild}`,
       "--disable-default-apps",
       "--no-first-run",
       "--lang=ja",
@@ -2291,7 +2257,7 @@ async function runBrowserSmoke() {
 
 async function main() {
   verifyManifests();
-  runRegressionAssertions();
+  await runRegressionAssertions();
   await runBrowserSmoke();
 }
 

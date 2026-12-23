@@ -229,14 +229,16 @@
       }
 
       .badge-red {
-        background: #ef4444;
+        background: #dc2626;
       }
 
       .badge-amber {
+        color: #0b1222;
         background: #f59e0b;
       }
 
       .badge-blue {
+        color: #0b1222;
         background: #4facfe;
       }
 
@@ -245,6 +247,18 @@
         font-size: 0.8125rem;
         color: var(--muted-foreground);
         margin-top: 0.75rem;
+      }
+
+      .site-access {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+      }
+
+      .site-access .platform-hint {
+        margin-top: 0;
       }
 
       .platform-detail {
@@ -277,8 +291,6 @@
       .section-label {
         font-size: 0.75rem;
         color: var(--muted-foreground);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
         margin-bottom: 0.75rem;
       }
 
@@ -322,7 +334,7 @@
         width: 1.5rem;
         height: 1.5rem;
         border-radius: 50%;
-        border: 2px solid hsl(220 9% 35%);
+        border: 2px solid hsl(220 9% 50%);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -361,7 +373,7 @@
 
       .mode-info .desc {
         font-size: 12px;
-        color: #888;
+        color: #aaa;
         display: block;
         font-family: inherit;
       }
@@ -408,33 +420,7 @@
 
       .settings-section {
         position: relative;
-        padding-left: 1rem;
         margin-bottom: 1rem;
-      }
-
-      .section-bar {
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 0.25rem;
-        border-radius: 9999px;
-      }
-
-      .bar-blue {
-        background: hsl(204 100% 65%);
-      }
-
-      .bar-orange {
-        background: hsl(25 95% 53%);
-      }
-
-      .bar-teal {
-        background: hsl(172 66% 50%);
-      }
-
-      .bar-gray {
-        background: hsl(220 9% 46%);
       }
 
       .section-content {
@@ -442,14 +428,8 @@
       }
 
       .section-title {
-        font-size: 0.875rem;
+        font-size: 1rem;
         font-weight: 600;
-        margin-bottom: 0.125rem;
-      }
-
-      .section-desc {
-        font-size: 0.8125rem;
-        color: var(--muted-foreground);
         margin-bottom: 0.75rem;
       }
 
@@ -487,6 +467,10 @@
       }
 
       .setting-row.hidden-row {
+        display: none !important;
+      }
+
+      [hidden] {
         display: none !important;
       }
 
@@ -538,7 +522,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: var(--muted);
+        background: hsl(228 8% 46%);
         transition: background 0.2s var(--ease-smooth);
         border-radius: 9999px;
         box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
@@ -800,12 +784,18 @@
       }
 
       .action-btn.danger {
-        background: var(--destructive);
-        color: white;
+        color: hsl(0 90% 74%);
       }
 
-      .action-btn.danger:hover {
-        background: hsl(0 72% 45%);
+      #noSites:not([hidden]) + .action-btn {
+        min-height: 2.75rem;
+        padding-inline: 1.25rem;
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+
+      #noSites:not([hidden]) + .action-btn:hover {
+        background: hsl(204 100% 72%);
       }
 
       .action-btn svg {
@@ -840,109 +830,16 @@
 
       .about-btns {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 0.5rem;
         margin-bottom: 0.75rem;
-      }
-
-      .about-desc {
-        font-size: 0.75rem;
-        color: var(--muted-foreground);
-        max-width: 20rem;
-        margin: 0 auto;
-        line-height: 1.5;
-      }
-
-      .decor-left,
-      .decor-right {
-        position: fixed;
-        top: 0;
-        bottom: 0;
-        width: 16rem;
-        pointer-events: none;
-      }
-
-      .decor-left {
-        left: 0;
-      }
-
-      .decor-right {
-        right: 0;
-      }
-
-      .decor-left::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          to right,
-          hsl(204 100% 65% / 0.05),
-          transparent
-        );
-      }
-
-      .decor-right::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          to left,
-          hsl(204 100% 65% / 0.05),
-          transparent
-        );
-      }
-
-      .orb {
-        position: absolute;
-        border-radius: 50%;
-        filter: blur(48px);
-      }
-
-      .orb-1 {
-        top: 25%;
-        left: -5rem;
-        width: 10rem;
-        height: 10rem;
-        background: hsl(204 100% 65% / 0.1);
-      }
-
-      .orb-2 {
-        bottom: 33%;
-        left: -2.5rem;
-        width: 8rem;
-        height: 8rem;
-        background: hsl(183 100% 50% / 0.1);
-      }
-
-      .orb-3 {
-        top: 33%;
-        right: -5rem;
-        width: 10rem;
-        height: 10rem;
-        background: hsl(183 100% 50% / 0.1);
-      }
-
-      .orb-4 {
-        bottom: 25%;
-        right: -2.5rem;
-        width: 8rem;
-        height: 8rem;
-        background: hsl(204 100% 65% / 0.1);
       }
 
       .settings-columns {
         display: grid;
         gap: 1rem;
         margin-bottom: 1rem;
-      }
-
-      .data-section {
-        padding-inline: 0;
-        text-align: center;
-      }
-
-      .data-section .action-btns {
-        justify-content: center;
       }
 
       .settings-column {
@@ -952,8 +849,57 @@
         min-width: 0;
       }
 
+      #sitesColumn:has(> #popupVisibilityCard[hidden]) {
+        display: none;
+      }
+
       .settings-column .settings-section {
         margin-bottom: 0;
+      }
+
+      @media (max-width: 480px) {
+        .data-section .action-btns {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .about-btns {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+        }
+
+        .action-btns .action-btn,
+        .about-btns .action-btn {
+          justify-content: center;
+          min-height: 2.75rem;
+        }
+
+        .about-btns .action-btn {
+          flex-direction: column;
+          gap: 0.25rem;
+        }
+      }
+
+      /* Phones with very large text. */
+      @media (max-width: 16rem) {
+        .platform-icons,
+        .setting-row {
+          flex-wrap: wrap;
+        }
+
+        .platform-btn {
+          flex: none;
+        }
+
+        .setting-info {
+          flex: 1 1 100%;
+          padding: 0;
+        }
+
+        .data-section .action-btns,
+        .about-btns {
+          grid-template-columns: 1fr;
+        }
       }
 
       @media (min-width: 800px) {
@@ -971,8 +917,7 @@
         .platform-grid,
         .platform-detail,
         .stats-grid,
-        .about-section,
-        .data-section {
+        .about-section {
           grid-column: 1 / -1;
           margin-bottom: 0;
         }
@@ -982,12 +927,18 @@
           grid-template-columns: repeat(2, minmax(0, 1fr));
           margin-bottom: 0;
         }
-      }
 
-      @media (max-width: 1024px) {
-        .decor-left,
-        .decor-right {
-          display: none;
+        .settings-column {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .settings-column > :last-child {
+          flex: 1;
+        }
+
+        .settings-columns:has(#popupVisibilityCard[hidden]) {
+          grid-template-columns: 1fr;
         }
       }
 
@@ -1091,9 +1042,7 @@
       .setting-info,
       .mode-info,
       .section-title,
-      .section-desc,
-      .platform-hint,
-      .about-desc {
+      .platform-hint {
         min-width: 0;
         overflow-wrap: anywhere;
       }
@@ -1101,15 +1050,6 @@
   </head>
 
   <body>
-    <div class="decor-left">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-    </div>
-    <div class="decor-right">
-      <div class="orb orb-3"></div>
-      <div class="orb orb-4"></div>
-    </div>
-
     <div class="container">
       <header class="header">
         <div class="header-left">
@@ -1234,9 +1174,11 @@
               <span class="platform-badge badge-red" id="badge-rd">S</span>
             </button>
           </div>
-          <p class="platform-hint" data-i18n="platformConfigurationHint">
-            Click a platform to configure blocking mode
-          </p>
+          <p class="platform-hint" data-i18n="platformConfigurationHint">Choose a site to set its blocking mode</p>
+          <div class="site-access">
+            <p id="noSites" class="platform-hint" data-i18n="noSitesYet" hidden>No sites chosen yet</p>
+            <button id="changeSites" class="action-btn" type="button" data-choose-sites></button>
+          </div>
         </div>
 
         <div class="card platform-detail" id="platformDetail">
@@ -1263,8 +1205,8 @@
             <span id="detailIcon"></span>
             <span id="detailName"></span>
           </div>
-          <div class="section-label" data-i18n="blockingMode">Blocking Mode</div>
-          <div id="modeButtons"></div>
+          <div class="section-label" id="modeButtonsLabel" data-i18n="blockingMode">Blocking Mode</div>
+          <div id="modeButtons" role="group" aria-labelledby="modeButtonsLabel"></div>
           <div
             id="visualHidingSection"
             style="display: none; margin-top: 1.25rem"
@@ -1274,7 +1216,7 @@
           </div>
         </div>
 
-        <div class="stats-grid">
+        <div class="stats-grid" id="totalBlockedCard" hidden>
           <div class="card stat-card">
             <div class="stat-icon">
               <svg
@@ -1300,15 +1242,12 @@
         <div class="settings-columns">
           <div class="settings-column">
             <section class="settings-section card">
-              <div class="section-bar bar-blue"></div>
               <div class="section-content">
                 <h2 class="section-title" data-i18n="focusTimer">Focus Timer</h2>
-                <p class="section-desc" data-i18n="focusTimerDescription">Configure your focus session preferences</p>
 
                 <div class="setting-row">
                   <div class="setting-info">
                     <div class="setting-label" data-i18n="focusDuration">Focus Duration</div>
-                    <div class="setting-desc" data-i18n="focusDurationDescription">Length of each focus session</div>
                   </div>
                   <select class="select-dropdown custom-select" id="focusDuration">
                     <option value="15" data-i18n="minutesLong" data-i18n-args='["15"]'>15 minutes</option>
@@ -1322,7 +1261,6 @@
                 <div class="setting-row">
                   <div class="setting-info">
                     <div class="setting-label" data-i18n="breakDuration">Break Duration</div>
-                    <div class="setting-desc" data-i18n="breakDurationDescription">Length of break between sessions</div>
                   </div>
                   <select class="select-dropdown custom-select" id="breakDuration">
                     <option value="5" selected data-i18n="minutesLong" data-i18n-args='["5"]'>5 minutes</option>
@@ -1334,9 +1272,6 @@
                 <div class="setting-row">
                   <div class="setting-info">
                     <div class="setting-label" data-i18n="autoStartBreaks">Auto-start Breaks</div>
-                    <div class="setting-desc" data-i18n="autoStartBreaksDescription">
-                      Automatically start break timer after focus ends
-                    </div>
                   </div>
                   <label class="toggle-switch">
                     <input
@@ -1352,7 +1287,7 @@
                   <div class="setting-info">
                     <div class="setting-label" data-i18n="showBreakButton">Show Break Button</div>
                     <div class="setting-desc" data-i18n="showBreakButtonDescription">
-                      Display "Take Break" button in popup during focus
+                      Show the "Take Break" button in the popup when a focus session ends
                     </div>
                   </div>
                   <label class="toggle-switch">
@@ -1369,23 +1304,12 @@
                 <div class="setting-row">
                   <div class="setting-info">
                     <div class="setting-label" data-i18n="lockSettingsDuringTimer">Lock Settings During Timer</div>
-                    <div class="setting-desc" data-i18n="lockSettingsDuringTimerDescription">
-                      Prevent changes while Focus Timer is active
-                    </div>
                   </div>
                   <label class="toggle-switch">
                     <input type="checkbox" id="lockSettings" class="toggle-input" />
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
-              </div>
-            </section>
-
-            <section class="settings-section card">
-              <div class="section-bar bar-orange"></div>
-              <div class="section-content">
-                <h2 class="section-title" data-i18n="notifications">Notifications</h2>
-                <p class="section-desc" data-i18n="notificationsDescription">Manage alerts and reminders</p>
 
                 <div class="setting-row">
                   <div class="setting-info">
@@ -1406,15 +1330,84 @@
                 </div>
               </div>
             </section>
-          </div>
-          <div class="settings-column">
-            <section class="settings-section card">
-              <div class="section-bar bar-orange"></div>
+            <section class="settings-section card data-section">
               <div class="section-content">
-                <h2 class="section-title" data-i18n="popupVisibility">Popup Visibility</h2>
-                <p class="section-desc" data-i18n="popupVisibilityDescription">
-                  Choose which platforms appear in the popup
-                </p>
+                <h2 class="section-title" data-i18n="dataPrivacy">Data & Privacy</h2>
+                <input
+                  type="file"
+                  id="importFile"
+                  accept=".json"
+                  style="display: none"
+                />
+
+                <div class="action-btns">
+                  <button class="action-btn" id="importData">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" x2="12" y1="3" y2="15" />
+                    </svg>
+                    <span data-i18n="import">Import</span>
+                  </button>
+                  <button class="action-btn" id="exportData">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" x2="12" y1="15" y2="3" />
+                    </svg>
+                    <span data-i18n="export">Export</span>
+                  </button>
+                  <button class="action-btn" id="resetSettings">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                      <path d="M3 3v5h5" />
+                    </svg>
+                    <span data-i18n="reset">Reset</span>
+                  </button>
+                  <button class="action-btn danger" id="clearData">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                    </svg>
+                    <span data-i18n="clearAll">Clear All</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="settings-column" id="sitesColumn">
+            <section class="settings-section card" id="popupVisibilityCard">
+              <div class="section-content">
+                <h2 class="section-title" data-i18n="popupVisibility">Sites in the popup</h2>
 
                 <div class="setting-row">
                   <div class="setting-info">
@@ -1497,10 +1490,8 @@
                 </div>
                 <div class="setting-row">
                   <div class="setting-info">
-                    <div class="setting-label" data-i18n="restrictHiddenPlatforms">Restrict Hidden Platforms</div>
-                    <div class="setting-desc" data-i18n="restrictHiddenPlatformsDescription">
-                      Apply blocking rules even if hidden from popup
-                    </div>
+                    <div class="setting-label" data-i18n="restrictHiddenPlatforms">Block hidden sites</div>
+                    <div class="setting-desc" data-i18n="restrictHiddenPlatformsDescription">Keep blocking on sites you hide from the popup</div>
                   </div>
                   <label class="toggle-switch">
                     <input
@@ -1514,10 +1505,7 @@
                 </div>
                 <div class="setting-row">
                   <div class="setting-info">
-                    <div class="setting-label" data-i18n="visualHidingHidden">Visual Hiding on Hidden</div>
-                    <div class="setting-desc" data-i18n="visualHidingHiddenDescription">
-                      Hide distracting elements on hidden platforms
-                    </div>
+                    <div class="setting-label" data-i18n="visualHidingHidden">Apply hide options on hidden sites</div>
                   </div>
                   <label class="toggle-switch">
                     <input
@@ -1534,83 +1522,7 @@
           </div>
         </div>
 
-        <section class="settings-section card data-section">
-          <div class="section-bar bar-teal"></div>
-          <div class="section-content">
-            <h2 class="section-title" data-i18n="dataPrivacy">Data & Privacy</h2>
-            <p class="section-desc" data-i18n="dataPrivacyDescription">Manage your data and statistics</p>
-            <input
-              type="file"
-              id="importFile"
-              accept=".json"
-              style="display: none"
-            />
-
-            <div class="action-btns">
-              <button class="action-btn" id="importData">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" x2="12" y1="3" y2="15" />
-                </svg>
-                <span data-i18n="import">Import</span>
-              </button>
-              <button class="action-btn" id="exportData">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" x2="12" y1="15" y2="3" />
-                </svg>
-                <span data-i18n="export">Export</span>
-              </button>
-              <button class="action-btn" id="resetSettings">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                <span data-i18n="reset">Reset</span>
-              </button>
-              <button class="action-btn danger" id="clearData">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M3 6h18" />
-                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                </svg>
-                <span data-i18n="clearAll">Clear All</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section class="card about-section">
+        <section class="card about-section" id="aboutCard">
           <h2 class="about-title" data-i18n="appName">FocusTube</h2>
           <p class="about-version" data-i18n="aboutVersion" data-i18n-args='["2.6.1"]'>Version 2.6.1</p>
           <div class="about-btns">
@@ -1627,7 +1539,7 @@
                   points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
                 />
               </svg>
-              <span data-i18n="starRepo">Star Repo</span>
+              <span data-i18n="starRepo">Star on GitHub</span>
             </button>
             <button class="action-btn" id="rateUs">
               <svg
@@ -1662,10 +1574,6 @@
               <span data-i18n="reportIssue">Report Issue</span>
             </button>
           </div>
-          <p class="about-desc" data-i18n="aboutDescription">
-            An open-source browser extension that helps you stay focused by
-            blocking distracting short-form video content.
-          </p>
         </section>
 
         <div style="height: 1.5rem"></div>
@@ -1673,6 +1581,7 @@
     </div>
 
     <script src="i18n.js"></script>
+    <script src="platforms.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

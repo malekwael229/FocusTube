@@ -18,7 +18,7 @@
     "message": "Desativado"
   },
   "locked": {
-    "message": "BLOQUEADO"
+    "message": "Bloqueado"
   },
   "hideUiDistractions": {
     "message": "Ocultar distrações da interface"
@@ -71,7 +71,7 @@
     "message": "Mostrar um aviso antes de entrar"
   },
   "modePassiveDescription": {
-    "message": "Navegação normal"
+    "message": "Nada é bloqueado. As opções de ocultar ativadas continuam valendo."
   },
   "modeLinkedinStrictDescription": {
     "message": "Oculta o feed e os elementos que distraem"
@@ -80,7 +80,7 @@
     "message": "Oculta o feed e permite \"Ver mesmo assim\""
   },
   "modeLinkedinPassiveDescription": {
-    "message": "Não oculta nada"
+    "message": "Mostrar o feed. Os filtros de publicações continuam ativos."
   },
   "blockingMode": {
     "message": "Modo de bloqueio"
@@ -89,7 +89,7 @@
     "message": "Ocultação visual"
   },
   "platformConfigurationHint": {
-    "message": "Clique em uma plataforma para configurar o modo de bloqueio"
+    "message": "Escolha um site para configurar o modo de bloqueio"
   },
   "focus": {
     "message": "Foco"
@@ -169,32 +169,20 @@
   "focusTimer": {
     "message": "Temporizador de foco"
   },
-  "focusTimerDescription": {
-    "message": "Configure suas preferências para a sessão de foco"
-  },
   "focusDuration": {
     "message": "Duração do foco"
-  },
-  "focusDurationDescription": {
-    "message": "Duração de cada sessão de foco"
   },
   "breakDuration": {
     "message": "Duração da pausa"
   },
-  "breakDurationDescription": {
-    "message": "Duração da pausa entre as sessões"
-  },
   "autoStartBreaks": {
     "message": "Iniciar pausas automaticamente"
-  },
-  "autoStartBreaksDescription": {
-    "message": "Iniciar automaticamente o temporizador de pausa quando o foco terminar"
   },
   "showBreakButton": {
     "message": "Mostrar botão de pausa"
   },
   "showBreakButtonDescription": {
-    "message": "Exibir o botão \"Fazer uma pausa\" no pop-up durante o foco"
+    "message": "Exibir o botão \"Fazer uma pausa\" no pop-up quando uma sessão de foco terminar"
   },
   "lockSettingsDuringTimer": {
     "message": "Bloquear configurações durante o temporizador"
@@ -203,10 +191,7 @@
     "message": "Impedir alterações enquanto o Temporizador de Foco estiver ativo"
   },
   "popupVisibility": {
-    "message": "Visibilidade no pop-up"
-  },
-  "popupVisibilityDescription": {
-    "message": "Escolha quais plataformas aparecem no pop-up"
+    "message": "Sites no pop-up"
   },
   "showPlatform": {
     "message": "Mostrar $PLATFORM$",
@@ -217,22 +202,13 @@
     }
   },
   "restrictHiddenPlatforms": {
-    "message": "Restringir plataformas ocultas"
+    "message": "Bloquear sites ocultos"
   },
   "restrictHiddenPlatformsDescription": {
-    "message": "Aplicar as regras de bloqueio mesmo que estejam ocultas no pop-up"
+    "message": "Continua bloqueando os sites que você oculta do pop-up"
   },
   "visualHidingHidden": {
-    "message": "Ocultação visual em plataformas ocultas"
-  },
-  "visualHidingHiddenDescription": {
-    "message": "Ocultar elementos que distraem nas plataformas ocultas"
-  },
-  "notifications": {
-    "message": "Notificações"
-  },
-  "notificationsDescription": {
-    "message": "Gerencie alertas e lembretes"
+    "message": "Aplicar as opções de ocultação nos sites ocultos"
   },
   "systemNotifications": {
     "message": "Notificações do sistema"
@@ -242,9 +218,6 @@
   },
   "dataPrivacy": {
     "message": "Dados e privacidade"
-  },
-  "dataPrivacyDescription": {
-    "message": "Gerencie seus dados e estatísticas"
   },
   "import": {
     "message": "Importar"
@@ -259,7 +232,7 @@
     "message": "Limpar tudo"
   },
   "starRepo": {
-    "message": "Dar estrela ao repositório"
+    "message": "Dar estrela no GitHub"
   },
   "reportIssue": {
     "message": "Relatar problema"
@@ -271,9 +244,6 @@
         "content": "$1"
       }
     }
-  },
-  "aboutDescription": {
-    "message": "Uma extensão de navegador de código aberto que ajuda você a manter o foco bloqueando vídeos curtos que distraem."
   },
   "select": {
     "message": "Selecionar"
@@ -316,14 +286,8 @@
   "hideShortsButton": {
     "message": "Ocultar botão Shorts"
   },
-  "hideShortsButtonDescription": {
-    "message": "Ocultar o link Shorts na barra lateral"
-  },
   "hideShortsShelves": {
     "message": "Ocultar seções de Shorts"
-  },
-  "hideShortsShelvesDescription": {
-    "message": "Ocultar as seções de Shorts no feed"
   },
   "hideMostRelevantShelf": {
     "message": "Ocultar seção \"Mais relevantes\""
@@ -337,9 +301,6 @@
   "hidePlayables": {
     "message": "Ocultar Playables"
   },
-  "hidePlayablesDescription": {
-    "message": "Ocultar a seção Playables e o link de navegação no YouTube"
-  },
   "hideStories": {
     "message": "Ocultar Stories"
   },
@@ -352,9 +313,6 @@
   "hideReelsButton": {
     "message": "Ocultar botão Reels"
   },
-  "hideInstagramReelsDescription": {
-    "message": "Ocultar a guia Reels na navegação"
-  },
   "hideFacebookReelsDescription": {
     "message": "Ocultar o link Reels e as fileiras de Reels do feed"
   },
@@ -364,15 +322,20 @@
   "hidePeopleYouMightKnowDescription": {
     "message": "Ocultar sugestões de pessoas no feed. Funciona melhor quando o site está em inglês."
   },
-  "hideSuggestedPosts": { "message": "Ocultar publicações sugeridas" },
-  "hideSuggestedPostsDescription": { "message": "Ocultar publicações sugeridas e patrocinadas quando detectadas. Funciona quando o site está em inglês." },
-  "hideNetworkActivity": { "message": "Ocultar atividades da sua rede" },
-  "hideNetworkActivityDescription": { "message": "Ocultar publicações exibidas pelas reações da sua rede. Funciona quando o site está em inglês." },
+  "hideSuggestedPosts": {
+    "message": "Ocultar publicações sugeridas"
+  },
+  "hideSuggestedPostsDescription": {
+    "message": "Ocultar publicações sugeridas e patrocinadas quando detectadas. Funciona quando o site está em inglês."
+  },
+  "hideNetworkActivity": {
+    "message": "Ocultar atividades da sua rede"
+  },
+  "hideNetworkActivityDescription": {
+    "message": "Ocultar publicações exibidas pelas reações da sua rede. Funciona quando o site está em inglês."
+  },
   "hideFeed": {
     "message": "Ocultar feed"
-  },
-  "hideFeedDescription": {
-    "message": "Ocultar a seção principal do feed"
   },
   "hideAddToFeed": {
     "message": "Ocultar Adicionar ao feed"
@@ -388,12 +351,6 @@
   },
   "overlayDistractionBlocked": {
     "message": "Distração bloqueada"
-  },
-  "overlayProductive": {
-    "message": "O FocusTube ajuda você a manter a produtividade."
-  },
-  "overlayProductiveShort": {
-    "message": "Ajudamos você a manter a produtividade."
   },
   "goBack": {
     "message": "Voltar"
@@ -426,7 +383,7 @@
     "message": "Sessão de foco concluída!"
   },
   "focusSessionCompleteToast": {
-    "message": "Bom trabalho! Faça uma pausa de $DURATION$ minutos.",
+    "message": "Sessão concluída. Faça uma pausa de $DURATION$ minutos.",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -440,10 +397,10 @@
     "message": "Hora de voltar ao trabalho."
   },
   "focusTimerCompleteNotification": {
-    "message": "Temporizador de foco concluído! 🎉"
+    "message": "Temporizador de foco concluído"
   },
   "breakOverNotification": {
-    "message": "Pausa encerrada! ⏰"
+    "message": "Pausa encerrada"
   },
   "notificationBackToWork": {
     "message": "Volte ao trabalho. Distrações bloqueadas."
@@ -459,12 +416,93 @@
   "notificationFocusComplete": {
     "message": "Sessão de foco concluída."
   },
-  "catalogLanguage": { "message": "pt-BR" },
-  "platformReddit": { "message": "Reddit" },
-  "modeRedditStrictDescription": { "message": "Ocultar feeds sem revelar" },
-  "modeRedditWarnDescription": { "message": "Ocultar feeds com Ver mesmo assim" },
-  "modeRedditPassiveDescription": { "message": "Mostrar feeds do Reddit" },
-  "redditFeedGuidance": { "message": "A busca, as publicações e os comentários continuam disponíveis." },
-  "redditSearch": { "message": "Pesquisar no Reddit" },
-  "catalogDirection": { "message": "ltr" }
+  "catalogLanguage": {
+    "message": "pt-BR"
+  },
+  "platformReddit": {
+    "message": "Reddit"
+  },
+  "modeRedditStrictDescription": {
+    "message": "Ocultar feeds sem revelar"
+  },
+  "modeRedditWarnDescription": {
+    "message": "Ocultar feeds com Ver mesmo assim"
+  },
+  "modeRedditPassiveDescription": {
+    "message": "Mostrar feeds do Reddit"
+  },
+  "redditFeedGuidance": {
+    "message": "A busca, as publicações e os comentários continuam disponíveis."
+  },
+  "redditSearch": {
+    "message": "Pesquisar no Reddit"
+  },
+  "catalogDirection": {
+    "message": "ltr"
+  },
+  "welcomePageTitle": {
+    "message": "Escolher sites - FocusTube"
+  },
+  "welcomeTitle": {
+    "message": "Quais sites distraem você?"
+  },
+  "welcomeIntro": {
+    "message": "Marque os sites em que o FocusTube deve funcionar. Ele não terá acesso aos outros."
+  },
+  "welcomeLocked": {
+    "message": "Suas configurações estão bloqueadas até o timer terminar. Você pode adicionar sites, mas não remover."
+  },
+  "welcomePromptNote": {
+    "message": "O navegador vai pedir sua confirmação."
+  },
+  "welcomeDoneHint": {
+    "message": "Para mudar o nível de bloqueio de um site, abra o FocusTube pela barra de ferramentas ou pelo menu do navegador."
+  },
+  "welcomeDone": {
+    "message": "O FocusTube está ativo em: $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeNoneLeft": {
+    "message": "Nenhum site restante. O FocusTube não tem mais acesso a nenhum site."
+  },
+  "welcomePickOne": {
+    "message": "Marque pelo menos um site."
+  },
+  "welcomeDenied": {
+    "message": "O navegador não permitiu o acesso, então nenhum site foi adicionado. Tente de novo e escolha Permitir."
+  },
+  "blockTheseSites": {
+    "message": "Bloquear nestes sites"
+  },
+  "saveSites": {
+    "message": "Salvar alterações"
+  },
+  "changeSites": {
+    "message": "Mudar sites"
+  },
+  "chooseSites": {
+    "message": "Escolher sites"
+  },
+  "noSitesYet": {
+    "message": "Nenhum site escolhido ainda"
+  },
+  "siteBlocksYoutube": {
+    "message": "Shorts e Playables"
+  },
+  "siteBlocksReels": {
+    "message": "Reels e Stories"
+  },
+  "siteBlocksTiktok": {
+    "message": "Feeds e vídeos"
+  },
+  "siteBlocksLinkedin": {
+    "message": "O feed inicial"
+  },
+  "siteBlocksReddit": {
+    "message": "Feeds inicial e de comunidades"
+  }
 }

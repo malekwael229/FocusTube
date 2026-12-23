@@ -294,6 +294,8 @@ async function main() {
    ['li-ambiguous', 'li-outside-network-post', false], ['li-caption', 'li-connection-post', false],
    ['li-nested', 'li-connection-post', false], ['li-unknown', 'li-promoted-post', false],
    ['li-safelink-unlabelled', 'li-promoted-safelink-post', false], ['li-buttons', 'li-connection-post', false],
+   ['li-new-follow', 'li-outside-network-post', true], ['li-new-invite', 'li-outside-network-post', true],
+   ['li-new-following', 'li-outside-network-post', false], ['li-credentials', 'li-outside-network-post', true],
   ];
   for (const platform of ['ig', 'li']) {
    const selected = cases.filter(([id]) => id.startsWith(platform));
@@ -313,6 +315,17 @@ async function main() {
      if (id === 'ig-ambiguous') { insertLabel('Suggested for you'); post.querySelector('section').remove(); }
      if (id === 'li-firstdegree') post.querySelector('[aria-label*="Open to work"]').setAttribute('aria-label', 'Marcus Elliott 1st');
      if (id === 'li-following') post.querySelector('[aria-label="Follow Marcus Elliott"]').setAttribute('aria-label', 'Following Marcus Elliott');
+     if (id.startsWith('li-new') || id === 'li-credentials') {
+      // Icon names LinkedIn's live feed used on 2026-12-23.
+      post.querySelector('#add-small').id = id === 'li-new-invite' ? 'person-plus-outline-small' : 'plus-outline-small';
+      post.querySelector('#thumbs-up-outline-small').id = 'thumbs-up-outline-feed-compact';
+     }
+     if (id === 'li-new-invite') post.querySelector('[aria-label="Follow Marcus Elliott"]').setAttribute('aria-label', 'Invite Marcus Elliott to connect');
+     if (id === 'li-new-following') post.querySelector('[aria-label="Follow Marcus Elliott"]').setAttribute('aria-label', 'Following Marcus Elliott');
+     if (id === 'li-credentials') {
+      post.querySelector('[aria-label*="Open to work"]').setAttribute('aria-label', 'Marcus Elliott, PhD 3rd+');
+      post.querySelector('[aria-label="Follow Marcus Elliott"]').setAttribute('aria-label', 'Follow Marcus Elliott, PhD');
+     }
      if (id === 'li-ambiguous') post.querySelector('[aria-label="Follow Marcus Elliott"]').setAttribute('aria-label', 'Follow unrelated person');
      if (id === 'li-caption') post.querySelector('[data-testid="expandable-text-box"]').textContent = 'Promoted';
      if (id === 'li-buttons') post.querySelector('[data-testid="expandable-text-box"]').insertAdjacentHTML('beforebegin', '<button>Promoted</button>');
@@ -332,6 +345,10 @@ async function main() {
     await env.page.evaluate(() => document.querySelector('main').dataset.testid = 'mainFeed');
     await env.change({ hide_li_feed: true });
     assert.equal(await env.page.locator('#ft-linkedin-feed-overlay').count(), 1); checks++;
+    assert.equal(await env.page.evaluate(() => {
+     const feed = document.querySelector('main'); [...feed.querySelectorAll('button')].at(-1).focus(); feed.scrollTop = 500;
+     return feed.scrollTop;
+    }), 0, 'the hidden feed cannot scroll out from under its cover'); checks++;
     await env.collapsed('li-outside', false); await env.collapsed('li-connect', false);
     await env.change({ hide_li_feed: false }); await env.collapsed('li-connect', true);
    }
@@ -559,6 +576,34 @@ async function main() {
     checks += 4;
    }
    await settle(); await close();
+  }
+  // A video playing when the timer hides the LinkedIn feed must not carry on under the cover.
+  {
+   const env = await open('li', `<div data-testid="mainFeed">${liPost('watched')}</div><video id="elsewhere" muted></video>`, { platformSettings: { li: 'allow' } });
+   const { page, change, close } = env;
+   await page.evaluate(async () => {
+    window.startVideo = (video) => {
+     const canvas = document.createElement('canvas'); const draw = canvas.getContext('2d');
+     setInterval(() => { draw.fillStyle = `hsl(${Date.now() % 360} 80% 50%)`; draw.fillRect(0, 0, 300, 150); }, 50);
+     video.srcObject = canvas.captureStream(10);
+     return video.play();
+    };
+    await Promise.all([...document.querySelectorAll('video')].map(window.startVideo));
+   });
+   const paused = selector => page.locator(selector).evaluate(video => video.paused);
+   assert.equal(await paused('#watched video'), false, 'Passive leaves the feed playing');
+   await change({ ft_timer_type: 'work', ft_timer_end: Date.now() + 60000 });
+   await page.locator('#ft-linkedin-feed-overlay').waitFor();
+   assert.equal(await paused('#watched video'), true, 'hiding the feed pauses its video');
+   assert.equal(await paused('#elsewhere'), false, 'media outside the feed keeps playing');
+   await page.evaluate(() => document.querySelector('#watched video').play().catch(() => {}));
+   await page.waitForTimeout(150);
+   assert.equal(await paused('#watched video'), true, 'a hidden video that restarts is paused again');
+   await change({ ft_timer_type: null, ft_timer_end: null });
+   await page.evaluate(() => document.querySelector('#watched video').play());
+   assert.equal(await paused('#watched video'), false, 'the feed plays normally once it is shown again');
+   checks += 5;
+   await close();
   }
   console.log(`Feed browser validation passed: ${checks} assertions (Chromium fixtures; no authenticated live-site coverage).`);
  } finally { await browser.close(); }

@@ -1,3 +1,4 @@
+const { createIcon, onAccessChanged } = globalThis.FT_PLATFORMS;
 const toggle = document.getElementById("mainToggle");
 const enabledToggle = document.getElementById("enabledToggle");
 const extensionStatusLabel = document.getElementById("extensionStatusLabel");
@@ -79,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
       applyTheme(isDark);
       settings = { ...defaultPlatformSettings, ...result.platformSettings };
       updateStats(result.ft_stats_blocked || 0);
-      updatePlatformVisibility(result);
+      onAccessChanged((allowedSites) => updatePlatformVisibility(result, allowedSites));
       if (result.ft_timer_end && result.ft_timer_end > Date.now()) {
         startTimerDisplay(result.ft_timer_end, result.ft_timer_type);
       }
@@ -96,6 +97,9 @@ document.addEventListener("DOMContentLoaded", () => {
               ...changes.platformSettings.newValue,
             };
             updateAllPlatformIcons();
+          }
+          if (changes.focusMode && !timerEndTime) {
+            toggle.checked = changes.focusMode.newValue !== false;
           }
           if (changes.ft_enabled) {
             const isEnabled = changes.ft_enabled.newValue !== false;
@@ -169,11 +173,7 @@ function applySettingsLock() {
   document.querySelectorAll(".mini-switch input").forEach((input) => {
     input.disabled = settingsLocked;
   });
-  if (settingsLocked) {
-    document.querySelectorAll(".mode-option-detail").forEach((option) => {
-      option.classList.add("disabled");
-    });
-  }
+  renderModeOptions();
 }
 function applyExtensionEnabledState(isEnabled) {
   document.body.classList.toggle("ft-disabled", !isEnabled);
@@ -231,66 +231,47 @@ function updateAllPlatformIcons() {
       const mode = isWorkTimer ? "strict" : settings[platform] || "strict";
       updatePlatformIcon(icon, mode);
     });
-    if (currentPlatform) {
-      const mode = isWorkTimer ? "strict" : settings[currentPlatform];
-      document.querySelectorAll(".mode-option-detail").forEach((option) => {
-        option.classList.toggle("selected", option.dataset.value === mode);
-      });
-    }
+  });
+  renderModeOptions();
+}
+function renderModeOptions() {
+  if (!currentPlatform) return;
+  chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
+    if (!currentPlatform) return;
+    const isWorkTimer =
+      res.ft_timer_end &&
+      res.ft_timer_end > Date.now() &&
+      res.ft_timer_type === "work";
+    const activeMode = isWorkTimer ? "strict" : settings[currentPlatform];
+    document.querySelectorAll(".mode-option-detail").forEach((option) => {
+      const input = option.querySelector(".mode-input");
+      input.checked = input.value === activeMode;
+      input.disabled = settingsLocked || (isWorkTimer && !input.checked);
+      option.classList.toggle("selected", input.checked);
+      option.classList.toggle("disabled", input.disabled);
+    });
   });
 }
-function updatePlatformVisibility(visibility) {
+function updatePlatformVisibility(visibility, allowedSites) {
   const platformGrid = document.querySelector(".platform-grid");
   if (!platformGrid) return;
-  const allPlatforms = ["yt", "ig", "tt", "fb", "li", "rd"];
-  const visiblePlatforms = allPlatforms.filter(
+  document.getElementById("noSites").classList.toggle("hidden", allowedSites.length > 0);
+  if (currentPlatform && !allowedSites.includes(currentPlatform)) hidePlatformDetail();
+  const visiblePlatforms = allowedSites.filter(
     (p) => visibility[`popup_visible_${p}`] !== false,
   );
   platformGrid.replaceChildren();
-  let currentRow = null;
-  let itemsInRow = 0;
-  const rows = [];
-  const totalVisible = visiblePlatforms.length;
-  const targetPerRow = 2;
-  visiblePlatforms.forEach((platform, index) => {
-    let inLastRow = false;
-    if (totalVisible <= 2) {
-      inLastRow = true;
-    } else if (totalVisible === 3) {
-      inLastRow = index === 2;
-    } else if (totalVisible === 4) {
-      inLastRow = index >= 2;
-    } else {
-      inLastRow = index === 4;
-    }
-    if (
-      index === 0 ||
-      itemsInRow >= targetPerRow ||
-      (inLastRow && rows.length * targetPerRow === index)
-    ) {
-      currentRow = document.createElement("div");
-      currentRow.className = "platform-grid-row";
-      rows.push(currentRow);
-      platformGrid.appendChild(currentRow);
-      itemsInRow = 0;
-    }
-    const btn = createPlatformButton(platform);
-    currentRow.appendChild(btn);
-    itemsInRow++;
-  });
-  if (rows.length > 0 && rows[rows.length - 1].children.length === 1) {
-    rows[rows.length - 1].classList.add("platform-grid-row-center");
+  // Three per row, but four as two pairs so no site sits alone.
+  const perRow = visiblePlatforms.length === 4 ? 2 : 3;
+  for (let i = 0; i < visiblePlatforms.length; i += perRow) {
+    const row = document.createElement("div");
+    row.className = "platform-grid-row";
+    row.append(...visiblePlatforms.slice(i, i + perRow).map(createPlatformButton));
+    platformGrid.appendChild(row);
   }
   updateAllPlatformIcons();
 }
 function createPlatformButton(platform) {
-  const svgPaths = {
-    yt: "M23.5 6.2c-.3-1-1-1.8-2-2.1C19.8 3.5 12 3.5 12 3.5s-7.8 0-9.5.6c-1 .3-1.7 1.1-2 2.1C0 7.9 0 12 0 12s0 4.1.5 5.8c.3 1 1 1.8 2 2.1 1.7.6 9.5.6 9.5.6s7.8 0 9.5-.6c1-.3 1.7-1.1 2-2.1.5-1.7.5-5.8.5-5.8s0-4.1-.5-5.8zM9.5 15.5v-7l6.4 3.5-6.4 3.5z",
-    ig: "M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.3 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .3-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.3-1-.4-2.2-.1-1.3-.1-1.7-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.3 2.2-.4 1.3-.1 1.7-.1 4.9-.1M12 0C8.7 0 8.3 0 7 .1 5.7.2 4.8.3 4 .6c-.9.3-1.6.7-2.3 1.4C1 2.7.6 3.4.3 4.3.1 5.1 0 6 0 7.3 0 8.6 0 9 0 12.3s0 3.7.1 5c.1 1.3.2 2.2.5 3 .3.9.7 1.6 1.4 2.3.7.7 1.4 1.1 2.3 1.4.8.3 1.7.4 3 .5 1.3.1 1.7.1 5 .1s3.7 0 5-.1c1.3-.1 2.2-.2 3-.5.9-.3 1.6-.7 2.3-1.4.7-.7 1.1-1.4 1.4-2.3.3-.8.4-1.7.5-3 .1-1.3.1-1.7.1-5s0-3.7-.1-5c-.1-1.3-.2-2.2-.5-3-.3-.9-.7-1.6-1.4-2.3C21.6 1 20.9.6 20 .3c-.8-.3-1.7-.4-3-.5C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 100 12.4 6.2 6.2 0 000-12.4zM12 16a4 4 0 110-8 4 4 0 010 8zm6.4-10.8a1.4 1.4 0 100 2.8 1.4 1.4 0 000-2.8z",
-    tt: "M19.3 7.3c-1.4-.1-2.7-.7-3.6-1.6-.9-.9-1.5-2.1-1.6-3.4h-3.2v13.3c0 1.7-1.4 3.1-3.1 3.1s-3.1-1.4-3.1-3.1 1.4-3.1 3.1-3.1c.3 0 .6 0 .9.1V9.2c-.3 0-.6-.1-.9-.1-3.5 0-6.4 2.9-6.4 6.4s2.9 6.4 6.4 6.4 6.4-2.9 6.4-6.4V10c1.3.9 2.9 1.4 4.5 1.4V8.1c-.5.1-1 .2-1.5.2v-1z",
-    fb: "M24 12c0-6.6-5.4-12-12-12S0 5.4 0 12c0 6 4.4 11 10.1 11.9v-8.4H7.1V12h3v-2.7c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v2.9h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4C19.6 23 24 18 24 12z",
-    li: "M20.4 20.4h-3.5v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6h.1c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.1zM5.3 7.4c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm1.8 13H3.5V9h3.5v11.4zM22.2 0H1.8C.8 0 0 .8 0 1.8v20.4c0 1 .8 1.8 1.8 1.8h20.4c1 0 1.8-.8 1.8-1.8V1.8c0-1-.8-1.8-1.8-1.8z",
-  };
   const btn = document.createElement("button");
   btn.className = "platform-icon";
   btn.dataset.platform = platform;
@@ -302,28 +283,7 @@ function createPlatformButton(platform) {
       [PLATFORM_NAMES[platform]],
     ),
   );
-  let icon;
-  if (platform === "rd") {
-    icon = document.createElement("span");
-    icon.className = "reddit-mark";
-    icon.setAttribute("aria-hidden", "true");
-    const image = document.createElement("img");
-    image.src = "icons/reddit-icons8-glyph-90.png";
-    image.alt = "";
-    image.width = 28;
-    image.height = 28;
-    icon.appendChild(image);
-  } else {
-    icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("viewBox", "0 0 24 24");
-    icon.setAttribute("width", "28");
-    icon.setAttribute("height", "28");
-    icon.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("fill", "currentColor");
-    path.setAttribute("d", svgPaths[platform]);
-    icon.appendChild(path);
-  }
+  const icon = createIcon(platform);
   const badge = document.createElement("span");
   badge.className = "platform-mode-badge";
   badge.setAttribute("aria-hidden", "true");
@@ -371,44 +331,15 @@ const PLATFORM_SETTINGS = {
 function showPlatformDetail(platform) {
   currentPlatform = platform;
   detailTitle.textContent = PLATFORM_NAMES[platform] || platform;
-  chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-    const isWorkTimer =
-      res.ft_timer_end &&
-      res.ft_timer_end > Date.now() &&
-      res.ft_timer_type === "work";
-    const activeMode = isWorkTimer ? "strict" : settings[platform];
-    document.querySelectorAll(".mode-option-detail").forEach((opt) => {
-      opt.classList.remove("hidden");
-      opt.classList.toggle("selected", opt.dataset.value === activeMode);
-      opt.classList.remove("disabled");
-      opt.style.pointerEvents = "";
-      opt.style.opacity = "";
-      if ((isWorkTimer && opt.dataset.value !== "strict") || settingsLocked) {
-        opt.classList.add("disabled");
-      }
-      const desc = opt.querySelector(".mode-desc");
-      const modeVal = opt.dataset.value;
-      if (desc) {
-        if (platform === "li") {
-          if (modeVal === "strict")
-            desc.textContent = msg("modeLinkedinStrictDescription");
-          if (modeVal === "warn")
-            desc.textContent = msg("modeLinkedinWarnDescription");
-          if (modeVal === "allow") desc.textContent = msg("modeLinkedinPassiveDescription");
-        } else if (platform === "rd") {
-          if (modeVal === "strict") desc.textContent = msg("modeRedditStrictDescription");
-          if (modeVal === "warn") desc.textContent = msg("modeRedditWarnDescription");
-          if (modeVal === "allow") desc.textContent = msg("modeRedditPassiveDescription");
-        } else if (modeVal === "allow") {
-          desc.textContent = msg("modePassiveDescription");
-        } else if (modeVal === "warn") {
-          desc.textContent = msg("modeWarnDescription");
-        } else if (modeVal === "strict") {
-          desc.textContent = msg("modeStrictDescription");
-        }
-      }
-    });
+  const descriptionPrefix =
+    { li: "modeLinkedin", rd: "modeReddit" }[platform] || "mode";
+  const modeNames = { strict: "Strict", warn: "Warn", allow: "Passive" };
+  document.querySelectorAll(".mode-option-detail").forEach((option) => {
+    option.querySelector(".mode-desc").textContent = msg(
+      `${descriptionPrefix}${modeNames[option.dataset.value]}Description`,
+    );
   });
+  renderModeOptions();
   const settingsContainer = document.getElementById("platformSettings");
   settingsContainer.replaceChildren();
   const platformToggles = PLATFORM_SETTINGS[platform] || [];
@@ -418,6 +349,7 @@ function showPlatformDetail(platform) {
     const startHeight = popupControls.offsetHeight;
     mainView.classList.add("view-hidden");
     platformDetail.classList.remove("hidden");
+    backBtn.focus();
     const endHeight = popupControls.offsetHeight;
     if (startHeight !== endHeight) {
       popupControls.style.height = startHeight + "px";
@@ -498,6 +430,9 @@ function hidePlatformDetail() {
       });
     });
   }
+  document
+    .querySelector(`.platform-icon[data-platform="${currentPlatform}"]`)
+    ?.focus();
   currentPlatform = null;
 }
 function setupEventListeners() {
@@ -538,6 +473,9 @@ function setupEventListeners() {
       openThenClose(chrome.tabs.create({ url: "https://github.com/malekwael229/FocusTube" }));
     });
   }
+  document.getElementById("chooseSites").addEventListener("click", () => {
+    openThenClose(chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") }));
+  });
   if (settingsBtn) {
     settingsBtn.addEventListener("click", () => {
       openThenClose(chrome.runtime.openOptionsPage());
@@ -547,7 +485,7 @@ function setupEventListeners() {
     backBtn.addEventListener("click", hidePlatformDetail);
   }
   document.addEventListener("click", handleDocumentClick);
-  document.addEventListener("change", handleCheckboxChange);
+  document.addEventListener("change", handleSettingChange);
   chrome.storage.onChanged.addListener((changes) => {
     for (const [key, { newValue }] of Object.entries(changes)) {
       const toggle = document.querySelector(
@@ -643,35 +581,30 @@ function setupEventListeners() {
 }
 function handleDocumentClick(e) {
   const platformIcon = e.target.closest(".platform-icon");
-  if (platformIcon) {
-    showPlatformDetail(platformIcon.dataset.platform);
-    return;
-  }
-  const modeOption = e.target.closest(".mode-option-detail");
-  if (
-    modeOption &&
-    currentPlatform &&
-    !modeOption.classList.contains("disabled")
-  ) {
-    const mode = modeOption.dataset.value;
-    const platform = currentPlatform;
+  if (platformIcon) showPlatformDetail(platformIcon.dataset.platform);
+}
+let modeWrites = Promise.resolve();
+// Saves run one at a time, so quick changes to several sites cannot overwrite each other.
+function saveMode(platform, mode) {
+  modeWrites = modeWrites.then(() => new Promise((resolve) => {
     chrome.storage.local.get(["platformSettings"], (result) => {
+      if (chrome.runtime.lastError) return resolve();
       chrome.storage.local.set({
         platformSettings: { ...result.platformSettings, [platform]: mode },
+      }, () => {
+        void chrome.runtime.lastError;
+        resolve();
       });
     });
-    settings[platform] = mode;
-    document
-      .querySelectorAll(".mode-option-detail")
-      .forEach((o) => o.classList.remove("selected"));
-    modeOption.classList.add("selected");
-    const icon = document.querySelector(
-      `.platform-icon[data-platform="${currentPlatform}"]`,
-    );
-    if (icon) updatePlatformIcon(icon, mode);
-  }
+  }));
 }
-function handleCheckboxChange(e) {
+function handleSettingChange(e) {
+  if (e.target.matches(".mode-input") && currentPlatform) {
+    const mode = e.target.value;
+    saveMode(currentPlatform, mode);
+    settings[currentPlatform] = mode;
+    updateAllPlatformIcons();
+  }
   if (e.target.matches(".mini-switch input")) {
     if (settingsLocked) {
       e.target.checked = !e.target.checked;
@@ -687,9 +620,12 @@ function cleanup() {
   }
   timerEndTime = null;
   document.removeEventListener("click", handleDocumentClick);
-  document.removeEventListener("change", handleCheckboxChange);
+  document.removeEventListener("change", handleSettingChange);
 }
+let timerFadeTimeout = null;
 function startTimerDisplay(endTime, type) {
+  clearTimeout(timerFadeTimeout);
+  timerDisplay.classList.remove("fade-out");
   timerBtn.classList.add("active");
   timerBtn.textContent = msg("stopTimer");
   timerDisplay.classList.remove("hidden", "break");
@@ -750,7 +686,8 @@ function resetTimerUI() {
     });
     timerDisplay.classList.add("fade-out");
     if (timerTypeLabel) timerTypeLabel.classList.add("hidden");
-    setTimeout(() => {
+    clearTimeout(timerFadeTimeout);
+    timerFadeTimeout = setTimeout(() => {
       timerDisplay.classList.add("hidden");
       timerDisplay.classList.remove("fade-out");
       timerDisplay.textContent = "00:00";

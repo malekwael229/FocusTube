@@ -11,11 +11,19 @@ The repository keeps one manifest per browser family:
 | `chrome-manifest.json` | Chromium Manifest V3 | Event-driven `background.js` service worker |
 | `firefox-manifest.json` | Firefox Manifest V2, desktop and Android | Non-persistent `background.js` event page |
 
-Both manifests declare `storage`, `alarms`, and `notifications`, and require access to the YouTube, Instagram, TikTok, Facebook, LinkedIn, and Reddit (`reddit.com` and `www.reddit.com`) host patterns. Both use extension-page CSP that permits scripts from `self` only. Firefox also declares its extension ID, minimum Firefox version, no required data collection, and Firefox for Android support (`gecko_android`).
+Both manifests declare `storage`, `alarms`, `notifications`, and `scripting`. Site access is optional: nothing is granted at install, and users grant access per site for the YouTube, Instagram, TikTok, Facebook, LinkedIn, and Reddit (`reddit.com` and `www.reddit.com`) host patterns. Both use extension-page CSP that permits scripts from `self` only. Firefox also declares its extension ID, minimum Firefox version, no required data collection, and Firefox for Android support (`gecko_android`).
 
 Both manifests set English as `default_locale`. The package includes browser-native message catalogs for English, Arabic, Spanish, Brazilian Portuguese, French, German, Turkish, and Indonesian. Manifest names and descriptions use catalog references, and `i18n.js` loads before the background, popup, options, and content-script code that requests localized text.
 
-The Chromium manifest uses `action`; the Firefox manifest uses `browser_action`. The Chromium manifest puts host patterns in `host_permissions`, while Firefox includes them in `permissions`. Both manifests provide the popup, options page, platform-specific content scripts, shared CSS, and the existing 16, 48, and 128 pixel icons.
+The Chromium manifest uses `action`; the Firefox manifest uses `browser_action`. The Chromium manifest puts host patterns in `optional_host_permissions`, while Firefox uses `optional_permissions`. Both manifests provide the popup, options page, shared CSS, and the existing 16, 48, and 128 pixel icons.
+
+## Site Access
+
+`platforms.js` lists each site's name, icon, origins, and excluded paths. The browser's own grants are the only record of which sites are chosen; FocusTube stores no copy.
+
+- `welcome.html` is the site picker. It opens on install when no site is granted, and from the popup and options page.
+- `site-access.js` registers a content script for each granted site with the `scripting` API, unregisters it when access is removed, and starts or stops blocking in tabs that are already open.
+- The popup and options page show only granted sites. **Sites in the popup** is separate: it hides a granted site from the popup without removing access.
 
 ## Build and Packaging
 

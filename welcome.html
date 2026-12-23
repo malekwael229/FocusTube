@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n="welcomePageTitle">Choose sites - FocusTube</title>
+    <link rel="icon" href="icons/icon48.png" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <header class="brand">
+      <img src="icons/icon48.png" alt="" width="32" height="32" />
+      <span data-i18n="appName">FocusTube</span>
+    </header>
+    <main>
+      <section id="chooseView">
+        <h1 id="chooseTitle" data-i18n="welcomeTitle">Which sites distract you?</h1>
+        <p class="intro" data-i18n="welcomeIntro">
+          Tick the sites FocusTube should work on. It gets no access to the others.
+        </p>
+        <div id="siteList" class="site-list" role="group" aria-labelledby="chooseTitle"></div>
+        <p id="lockedNote" class="note" data-i18n="welcomeLocked" hidden>
+          Your settings are locked until the timer ends. You can add sites, but not remove them.
+        </p>
+        <button id="saveSites" class="primary" type="button"></button>
+        <p id="siteStatus" class="status" role="alert"></p>
+        <p class="note" data-i18n="welcomePromptNote">
+          Your browser will ask you to confirm.
+        </p>
+      </section>
+      <section id="doneView" hidden>
+        <h1 id="doneTitle" tabindex="-1"></h1>
+        <p class="intro" data-i18n="welcomeDoneHint">
+          To change how strictly a site is blocked, open FocusTube from your browser's toolbar or menu.
+        </p>
+        <div class="actions">
+          <button id="openSettings" class="primary" type="button" data-i18n="openSettings">Open settings</button>
+          <button id="changeSites" class="secondary" type="button" data-i18n="changeSites">Change sites</button>
+        </div>
+      </section>
+    </main>
+    <script src="i18n.js"></script>
+    <script src="platforms.js"></script>
+    <script src="welcome.js"></script>
+  </body>
+</html>

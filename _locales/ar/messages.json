@@ -71,7 +71,7 @@
     "message": "عرض تحذير قبل الدخول"
   },
   "modePassiveDescription": {
-    "message": "تصفح عادي"
+    "message": "لا يُحظر شيء. تظل أي خيارات إخفاء مفعّلة سارية."
   },
   "modeLinkedinStrictDescription": {
     "message": "يخفي الموجز والعناصر المشتتة"
@@ -80,7 +80,7 @@
     "message": "يخفي الموجز ويسمح بخيار \"العرض على أي حال\""
   },
   "modeLinkedinPassiveDescription": {
-    "message": "لا يخفي شيئًا"
+    "message": "إظهار الموجز. تظل عوامل تصفية المنشورات سارية."
   },
   "blockingMode": {
     "message": "وضع الحظر"
@@ -89,7 +89,7 @@
     "message": "الإخفاء المرئي"
   },
   "platformConfigurationHint": {
-    "message": "انقر على منصة لضبط وضع الحظر"
+    "message": "اختر موقعًا لضبط وضع الحظر"
   },
   "focus": {
     "message": "تركيز"
@@ -169,32 +169,20 @@
   "focusTimer": {
     "message": "مؤقت التركيز"
   },
-  "focusTimerDescription": {
-    "message": "اضبط تفضيلات جلسة التركيز"
-  },
   "focusDuration": {
     "message": "مدة التركيز"
-  },
-  "focusDurationDescription": {
-    "message": "طول كل جلسة تركيز"
   },
   "breakDuration": {
     "message": "مدة الاستراحة"
   },
-  "breakDurationDescription": {
-    "message": "طول الاستراحة بين الجلسات"
-  },
   "autoStartBreaks": {
     "message": "بدء الاستراحات تلقائيًا"
-  },
-  "autoStartBreaksDescription": {
-    "message": "بدء مؤقت الاستراحة تلقائيًا بعد انتهاء التركيز"
   },
   "showBreakButton": {
     "message": "إظهار زر الاستراحة"
   },
   "showBreakButtonDescription": {
-    "message": "إظهار زر \"أخذ استراحة\" في النافذة المنبثقة أثناء التركيز"
+    "message": "إظهار زر \"أخذ استراحة\" في النافذة المنبثقة عند انتهاء جلسة التركيز"
   },
   "lockSettingsDuringTimer": {
     "message": "قفل الإعدادات أثناء المؤقت"
@@ -203,10 +191,7 @@
     "message": "منع التغييرات أثناء نشاط مؤقت التركيز"
   },
   "popupVisibility": {
-    "message": "المنصات الظاهرة في النافذة المنبثقة"
-  },
-  "popupVisibilityDescription": {
-    "message": "اختر المنصات التي تظهر في النافذة المنبثقة"
+    "message": "المواقع في النافذة المنبثقة"
   },
   "showPlatform": {
     "message": "إظهار $PLATFORM$",
@@ -217,22 +202,13 @@
     }
   },
   "restrictHiddenPlatforms": {
-    "message": "تقييد المنصات المخفية"
+    "message": "حظر المواقع المخفية"
   },
   "restrictHiddenPlatformsDescription": {
-    "message": "تطبيق قواعد الحظر حتى عند إخفائها من النافذة المنبثقة"
+    "message": "استمرار الحظر على المواقع التي تخفيها من النافذة المنبثقة"
   },
   "visualHidingHidden": {
-    "message": "الإخفاء المرئي للمنصات المخفية"
-  },
-  "visualHidingHiddenDescription": {
-    "message": "إخفاء العناصر المشتتة على المنصات المخفية"
-  },
-  "notifications": {
-    "message": "الإشعارات"
-  },
-  "notificationsDescription": {
-    "message": "إدارة التنبيهات والتذكيرات"
+    "message": "تطبيق خيارات الإخفاء على المواقع المخفية"
   },
   "systemNotifications": {
     "message": "إشعارات النظام"
@@ -242,9 +218,6 @@
   },
   "dataPrivacy": {
     "message": "البيانات والخصوصية"
-  },
-  "dataPrivacyDescription": {
-    "message": "إدارة بياناتك وإحصاءاتك"
   },
   "import": {
     "message": "استيراد"
@@ -259,7 +232,7 @@
     "message": "مسح الكل"
   },
   "starRepo": {
-    "message": "وضع نجمة للمستودع"
+    "message": "أضف نجمة على GitHub"
   },
   "reportIssue": {
     "message": "الإبلاغ عن مشكلة"
@@ -271,9 +244,6 @@
         "content": "$1"
       }
     }
-  },
-  "aboutDescription": {
-    "message": "إضافة متصفح مفتوحة المصدر تساعدك على الحفاظ على تركيزك بحظر محتوى الفيديو القصير المشتت."
   },
   "select": {
     "message": "اختيار"
@@ -316,14 +286,8 @@
   "hideShortsButton": {
     "message": "إخفاء زر Shorts"
   },
-  "hideShortsButtonDescription": {
-    "message": "إخفاء رابط Shorts في الشريط الجانبي"
-  },
   "hideShortsShelves": {
     "message": "إخفاء أقسام Shorts"
-  },
-  "hideShortsShelvesDescription": {
-    "message": "إخفاء أقسام Shorts في الموجز"
   },
   "hideMostRelevantShelf": {
     "message": "إخفاء قسم \"الأكثر صلة\""
@@ -337,9 +301,6 @@
   "hidePlayables": {
     "message": "إخفاء ألعاب Playables"
   },
-  "hidePlayablesDescription": {
-    "message": "إخفاء قسم Playables ورابطه في قائمة التنقل على YouTube"
-  },
   "hideStories": {
     "message": "إخفاء القصص"
   },
@@ -352,9 +313,6 @@
   "hideReelsButton": {
     "message": "إخفاء زر Reels"
   },
-  "hideInstagramReelsDescription": {
-    "message": "إخفاء تبويب Reels في التنقل"
-  },
   "hideFacebookReelsDescription": {
     "message": "إخفاء رابط Reels ورفوف Reels في الخلاصة"
   },
@@ -364,15 +322,20 @@
   "hidePeopleYouMightKnowDescription": {
     "message": "إخفاء اقتراحات الأشخاص في الموجز. يعمل بشكل أفضل عندما يكون الموقع باللغة الإنجليزية."
   },
-  "hideSuggestedPosts": { "message": "إخفاء المنشورات المقترحة" },
-  "hideSuggestedPostsDescription": { "message": "إخفاء المنشورات المقترحة والمموّلة عند اكتشافها. يعمل عندما يكون الموقع باللغة الإنجليزية." },
-  "hideNetworkActivity": { "message": "إخفاء نشاط شبكتك" },
-  "hideNetworkActivityDescription": { "message": "إخفاء المنشورات التي تظهر بسبب تفاعلات شبكتك. يعمل عندما يكون الموقع باللغة الإنجليزية." },
+  "hideSuggestedPosts": {
+    "message": "إخفاء المنشورات المقترحة"
+  },
+  "hideSuggestedPostsDescription": {
+    "message": "إخفاء المنشورات المقترحة والمموّلة عند اكتشافها. يعمل عندما يكون الموقع باللغة الإنجليزية."
+  },
+  "hideNetworkActivity": {
+    "message": "إخفاء نشاط شبكتك"
+  },
+  "hideNetworkActivityDescription": {
+    "message": "إخفاء المنشورات التي تظهر بسبب تفاعلات شبكتك. يعمل عندما يكون الموقع باللغة الإنجليزية."
+  },
   "hideFeed": {
     "message": "إخفاء الموجز"
-  },
-  "hideFeedDescription": {
-    "message": "إخفاء قسم الموجز الرئيسي"
   },
   "hideAddToFeed": {
     "message": "إخفاء الإضافة إلى الموجز"
@@ -388,12 +351,6 @@
   },
   "overlayDistractionBlocked": {
     "message": "تم حظر المشتت"
-  },
-  "overlayProductive": {
-    "message": "يساعدك FocusTube على الحفاظ على إنتاجيتك."
-  },
-  "overlayProductiveShort": {
-    "message": "نساعدك على الحفاظ على إنتاجيتك."
   },
   "goBack": {
     "message": "رجوع"
@@ -426,7 +383,7 @@
     "message": "اكتملت جلسة التركيز!"
   },
   "focusSessionCompleteToast": {
-    "message": "أحسنت! خذ استراحة لمدة $DURATION$ دقيقة.",
+    "message": "اكتملت الجلسة. خذ استراحة لمدة $DURATION$ دقيقة.",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -440,10 +397,10 @@
     "message": "حان وقت العودة إلى العمل."
   },
   "focusTimerCompleteNotification": {
-    "message": "اكتمل مؤقت التركيز! 🎉"
+    "message": "اكتمل مؤقت التركيز"
   },
   "breakOverNotification": {
-    "message": "انتهت الاستراحة! ⏰"
+    "message": "انتهت الاستراحة"
   },
   "notificationBackToWork": {
     "message": "عد إلى العمل. تم حظر المشتتات."
@@ -459,12 +416,93 @@
   "notificationFocusComplete": {
     "message": "اكتملت جلسة التركيز."
   },
-  "catalogLanguage": { "message": "ar" },
-  "platformReddit": { "message": "ريديت" },
-  "modeRedditStrictDescription": { "message": "إخفاء الموجز دون إظهار" },
-  "modeRedditWarnDescription": { "message": "إخفاء الموجز مع زر العرض" },
-  "modeRedditPassiveDescription": { "message": "إظهار موجز ريديت" },
-  "redditFeedGuidance": { "message": "لا يزال البحث والمنشورات والتعليقات متاحة." },
-  "redditSearch": { "message": "ابحث في ريديت" },
-  "catalogDirection": { "message": "rtl" }
+  "catalogLanguage": {
+    "message": "ar"
+  },
+  "platformReddit": {
+    "message": "ريديت"
+  },
+  "modeRedditStrictDescription": {
+    "message": "إخفاء الموجز دون إظهار"
+  },
+  "modeRedditWarnDescription": {
+    "message": "إخفاء الموجز مع زر العرض"
+  },
+  "modeRedditPassiveDescription": {
+    "message": "إظهار موجز ريديت"
+  },
+  "redditFeedGuidance": {
+    "message": "لا يزال البحث والمنشورات والتعليقات متاحة."
+  },
+  "redditSearch": {
+    "message": "ابحث في ريديت"
+  },
+  "catalogDirection": {
+    "message": "rtl"
+  },
+  "welcomePageTitle": {
+    "message": "اختيار المواقع - FocusTube"
+  },
+  "welcomeTitle": {
+    "message": "ما المواقع التي تشتت انتباهك؟"
+  },
+  "welcomeIntro": {
+    "message": "حدد المواقع التي تريد أن يعمل عليها FocusTube. لن يحصل على إذن الوصول إلى المواقع الأخرى."
+  },
+  "welcomeLocked": {
+    "message": "إعداداتك مقفلة حتى ينتهي المؤقت. يمكنك إضافة مواقع، لكن لا يمكنك إزالتها."
+  },
+  "welcomePromptNote": {
+    "message": "سيطلب منك المتصفح التأكيد."
+  },
+  "welcomeDoneHint": {
+    "message": "لتغيير مستوى الحظر في أي موقع، افتح FocusTube من شريط أدوات المتصفح أو قائمته."
+  },
+  "welcomeDone": {
+    "message": "يعمل FocusTube الآن على $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeNoneLeft": {
+    "message": "لم يتبقَّ أي موقع. لم يعد لدى FocusTube إذن الوصول إلى أي موقع."
+  },
+  "welcomePickOne": {
+    "message": "حدد موقعًا واحدًا على الأقل أولًا."
+  },
+  "welcomeDenied": {
+    "message": "لم يسمح المتصفح بالوصول، لذلك لم تتم إضافة أي موقع. حاول مرة أخرى واختر السماح."
+  },
+  "blockTheseSites": {
+    "message": "الحظر على هذه المواقع"
+  },
+  "saveSites": {
+    "message": "حفظ التغييرات"
+  },
+  "changeSites": {
+    "message": "تغيير المواقع"
+  },
+  "chooseSites": {
+    "message": "اختيار المواقع"
+  },
+  "noSitesYet": {
+    "message": "لم يتم اختيار أي موقع بعد"
+  },
+  "siteBlocksYoutube": {
+    "message": "Shorts وPlayables"
+  },
+  "siteBlocksReels": {
+    "message": "Reels والقصص"
+  },
+  "siteBlocksTiktok": {
+    "message": "الخلاصات والفيديوهات"
+  },
+  "siteBlocksLinkedin": {
+    "message": "الخلاصة الرئيسية"
+  },
+  "siteBlocksReddit": {
+    "message": "الخلاصة الرئيسية وخلاصات المجتمعات"
+  }
 }

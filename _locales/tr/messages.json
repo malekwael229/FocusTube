@@ -18,7 +18,7 @@
     "message": "Devre dışı"
   },
   "locked": {
-    "message": "KİLİTLİ"
+    "message": "Kilitli"
   },
   "hideUiDistractions": {
     "message": "Dikkat dağıtan arayüz öğelerini gizle"
@@ -71,7 +71,7 @@
     "message": "Girmeden önce uyarı göster"
   },
   "modePassiveDescription": {
-    "message": "Normal gezinme"
+    "message": "Hiçbir şey engellenmez. Açık olan gizleme seçenekleri geçerli kalır."
   },
   "modeLinkedinStrictDescription": {
     "message": "Akışı ve dikkat dağıtan öğeleri gizler"
@@ -80,7 +80,7 @@
     "message": "Akışı gizler, \"Yine de Görüntüle\" seçeneğine izin verir"
   },
   "modeLinkedinPassiveDescription": {
-    "message": "Hiçbir şeyi gizlemez"
+    "message": "Akışı göster. Gönderi filtreleri geçerli kalır."
   },
   "blockingMode": {
     "message": "Engelleme Modu"
@@ -89,7 +89,7 @@
     "message": "Görsel Gizleme"
   },
   "platformConfigurationHint": {
-    "message": "Engelleme modunu ayarlamak için bir platforma tıklayın"
+    "message": "Engelleme modunu ayarlamak için bir site seçin"
   },
   "focus": {
     "message": "Odaklanma"
@@ -169,32 +169,20 @@
   "focusTimer": {
     "message": "Odaklanma Zamanlayıcısı"
   },
-  "focusTimerDescription": {
-    "message": "Odaklanma oturumu tercihlerinizi ayarlayın"
-  },
   "focusDuration": {
     "message": "Odaklanma Süresi"
-  },
-  "focusDurationDescription": {
-    "message": "Her odaklanma oturumunun süresi"
   },
   "breakDuration": {
     "message": "Mola Süresi"
   },
-  "breakDurationDescription": {
-    "message": "Oturumlar arasındaki mola süresi"
-  },
   "autoStartBreaks": {
     "message": "Molaları Otomatik Başlat"
-  },
-  "autoStartBreaksDescription": {
-    "message": "Odaklanma sona erince mola zamanlayıcısını otomatik başlat"
   },
   "showBreakButton": {
     "message": "Mola Düğmesini Göster"
   },
   "showBreakButtonDescription": {
-    "message": "Odaklanma sırasında açılır pencerede \"Mola Ver\" düğmesini göster"
+    "message": "Odaklanma oturumu bittiğinde açılır pencerede \"Mola Ver\" düğmesini göster"
   },
   "lockSettingsDuringTimer": {
     "message": "Zamanlayıcı Sırasında Ayarları Kilitle"
@@ -203,10 +191,7 @@
     "message": "Odaklanma Zamanlayıcısı etkinken değişiklikleri önle"
   },
   "popupVisibility": {
-    "message": "Açılır Pencere Görünürlüğü"
-  },
-  "popupVisibilityDescription": {
-    "message": "Açılır pencerede görünecek platformları seçin"
+    "message": "Açılır penceredeki siteler"
   },
   "showPlatform": {
     "message": "$PLATFORM$ platformunu göster",
@@ -217,22 +202,13 @@
     }
   },
   "restrictHiddenPlatforms": {
-    "message": "Gizli Platformları Kısıtla"
+    "message": "Gizli siteleri engelle"
   },
   "restrictHiddenPlatformsDescription": {
-    "message": "Açılır pencerede gizli olsalar bile engelleme kurallarını uygula"
+    "message": "Açılır pencereden gizlediğiniz siteleri engellemeye devam eder"
   },
   "visualHidingHidden": {
-    "message": "Gizli Platformlarda Görsel Gizleme"
-  },
-  "visualHidingHiddenDescription": {
-    "message": "Gizli platformlardaki dikkat dağıtan öğeleri gizle"
-  },
-  "notifications": {
-    "message": "Bildirimler"
-  },
-  "notificationsDescription": {
-    "message": "Uyarıları ve hatırlatıcıları yönetin"
+    "message": "Gizleme seçeneklerini gizli sitelerde uygula"
   },
   "systemNotifications": {
     "message": "Sistem Bildirimleri"
@@ -242,9 +218,6 @@
   },
   "dataPrivacy": {
     "message": "Veriler ve Gizlilik"
-  },
-  "dataPrivacyDescription": {
-    "message": "Verilerinizi ve istatistiklerinizi yönetin"
   },
   "import": {
     "message": "İçe Aktar"
@@ -259,7 +232,7 @@
     "message": "Tümünü Temizle"
   },
   "starRepo": {
-    "message": "Depoya Yıldız Ver"
+    "message": "GitHub'da yıldız ver"
   },
   "reportIssue": {
     "message": "Sorun Bildir"
@@ -271,9 +244,6 @@
         "content": "$1"
       }
     }
-  },
-  "aboutDescription": {
-    "message": "Dikkat dağıtan kısa video içeriklerini engelleyerek odaklanmanıza yardımcı olan açık kaynaklı bir tarayıcı uzantısı."
   },
   "select": {
     "message": "Seç"
@@ -316,14 +286,8 @@
   "hideShortsButton": {
     "message": "Shorts Düğmesini Gizle"
   },
-  "hideShortsButtonDescription": {
-    "message": "Kenar çubuğundaki Shorts bağlantısını gizle"
-  },
   "hideShortsShelves": {
     "message": "Shorts Raflarını Gizle"
-  },
-  "hideShortsShelvesDescription": {
-    "message": "Akıştaki Shorts raflarını gizle"
   },
   "hideMostRelevantShelf": {
     "message": "\"En Alakalı\" Rafını Gizle"
@@ -337,9 +301,6 @@
   "hidePlayables": {
     "message": "Playables’ı gizle"
   },
-  "hidePlayablesDescription": {
-    "message": "YouTube'daki Playables bölümünü ve gezinme bağlantısını gizle"
-  },
   "hideStories": {
     "message": "Hikâyeleri Gizle"
   },
@@ -352,9 +313,6 @@
   "hideReelsButton": {
     "message": "Reels Düğmesini Gizle"
   },
-  "hideInstagramReelsDescription": {
-    "message": "Gezinmedeki Reels sekmesini gizle"
-  },
   "hideFacebookReelsDescription": {
     "message": "Reels bağlantısını ve akıştaki Reels raflarını gizle"
   },
@@ -364,15 +322,20 @@
   "hidePeopleYouMightKnowDescription": {
     "message": "Akıştaki kişi önerilerini gizle. Site İngilizce olduğunda en iyi şekilde çalışır."
   },
-  "hideSuggestedPosts": { "message": "Önerilen gönderileri gizle" },
-  "hideSuggestedPostsDescription": { "message": "Algılandığında önerilen ve sponsorlu gönderileri gizle. Site İngilizce olduğunda çalışır." },
-  "hideNetworkActivity": { "message": "Ağ etkinliğini gizle" },
-  "hideNetworkActivityDescription": { "message": "Ağınızın etkileşimleriyle gösterilen gönderileri gizle. Site İngilizce olduğunda çalışır." },
+  "hideSuggestedPosts": {
+    "message": "Önerilen gönderileri gizle"
+  },
+  "hideSuggestedPostsDescription": {
+    "message": "Algılandığında önerilen ve sponsorlu gönderileri gizle. Site İngilizce olduğunda çalışır."
+  },
+  "hideNetworkActivity": {
+    "message": "Ağ etkinliğini gizle"
+  },
+  "hideNetworkActivityDescription": {
+    "message": "Ağınızın etkileşimleriyle gösterilen gönderileri gizle. Site İngilizce olduğunda çalışır."
+  },
   "hideFeed": {
     "message": "Akışı Gizle"
-  },
-  "hideFeedDescription": {
-    "message": "Ana akış bölümünü gizle"
   },
   "hideAddToFeed": {
     "message": "Akışa Ekle'yi Gizle"
@@ -388,12 +351,6 @@
   },
   "overlayDistractionBlocked": {
     "message": "Dikkat Dağıtıcı Engellendi"
-  },
-  "overlayProductive": {
-    "message": "FocusTube üretken kalmanızı sağlıyor."
-  },
-  "overlayProductiveShort": {
-    "message": "Üretken kalmanızı sağlıyoruz."
   },
   "goBack": {
     "message": "Geri Dön"
@@ -426,7 +383,7 @@
     "message": "Odaklanma Oturumu Tamamlandı!"
   },
   "focusSessionCompleteToast": {
-    "message": "Harika iş! $DURATION$ dakikalık bir mola verin.",
+    "message": "Oturum tamamlandı. $DURATION$ dakikalık bir mola verin.",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -440,10 +397,10 @@
     "message": "İşe dönme zamanı."
   },
   "focusTimerCompleteNotification": {
-    "message": "Odaklanma Zamanlayıcısı Tamamlandı! 🎉"
+    "message": "Odaklanma zamanlayıcısı tamamlandı"
   },
   "breakOverNotification": {
-    "message": "Mola Bitti! ⏰"
+    "message": "Mola bitti"
   },
   "notificationBackToWork": {
     "message": "İşe dönün. Dikkat dağıtıcılar engellendi."
@@ -459,12 +416,93 @@
   "notificationFocusComplete": {
     "message": "Odaklanma oturumu tamamlandı."
   },
-  "catalogLanguage": { "message": "tr" },
-  "platformReddit": { "message": "Reddit" },
-  "modeRedditStrictDescription": { "message": "Akışları açma olmadan gizle" },
-  "modeRedditWarnDescription": { "message": "Akışları Yine de Gör ile gizle" },
-  "modeRedditPassiveDescription": { "message": "Reddit akışlarını göster" },
-  "redditFeedGuidance": { "message": "Arama, gönderiler ve yorumlar kullanılabilir olmaya devam eder." },
-  "redditSearch": { "message": "Reddit'te ara" },
-  "catalogDirection": { "message": "ltr" }
+  "catalogLanguage": {
+    "message": "tr"
+  },
+  "platformReddit": {
+    "message": "Reddit"
+  },
+  "modeRedditStrictDescription": {
+    "message": "Akışları açma olmadan gizle"
+  },
+  "modeRedditWarnDescription": {
+    "message": "Akışları Yine de Gör ile gizle"
+  },
+  "modeRedditPassiveDescription": {
+    "message": "Reddit akışlarını göster"
+  },
+  "redditFeedGuidance": {
+    "message": "Arama, gönderiler ve yorumlar kullanılabilir olmaya devam eder."
+  },
+  "redditSearch": {
+    "message": "Reddit'te ara"
+  },
+  "catalogDirection": {
+    "message": "ltr"
+  },
+  "welcomePageTitle": {
+    "message": "Site seç - FocusTube"
+  },
+  "welcomeTitle": {
+    "message": "Hangi siteler dikkatini dağıtıyor?"
+  },
+  "welcomeIntro": {
+    "message": "FocusTube'un çalışacağı siteleri işaretle. Diğerlerine erişimi olmaz."
+  },
+  "welcomeLocked": {
+    "message": "Zamanlayıcı bitene kadar ayarların kilitli. Site ekleyebilirsin ama kaldıramazsın."
+  },
+  "welcomePromptNote": {
+    "message": "Tarayıcın onay isteyecek."
+  },
+  "welcomeDoneHint": {
+    "message": "Bir sitenin engelleme düzeyini değiştirmek için FocusTube'u tarayıcının araç çubuğundan veya menüsünden aç."
+  },
+  "welcomeDone": {
+    "message": "FocusTube şu sitelerde açık: $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeNoneLeft": {
+    "message": "Hiç site kalmadı. FocusTube'un artık hiçbir siteye erişimi yok."
+  },
+  "welcomePickOne": {
+    "message": "Önce en az bir site işaretle."
+  },
+  "welcomeDenied": {
+    "message": "Tarayıcı erişime izin vermedi, bu yüzden site eklenmedi. Tekrar dene ve İzin ver'i seç."
+  },
+  "blockTheseSites": {
+    "message": "Bu sitelerde engelle"
+  },
+  "saveSites": {
+    "message": "Değişiklikleri kaydet"
+  },
+  "changeSites": {
+    "message": "Siteleri değiştir"
+  },
+  "chooseSites": {
+    "message": "Site seç"
+  },
+  "noSitesYet": {
+    "message": "Henüz site seçilmedi"
+  },
+  "siteBlocksYoutube": {
+    "message": "Shorts ve Playables"
+  },
+  "siteBlocksReels": {
+    "message": "Reels ve Hikayeler"
+  },
+  "siteBlocksTiktok": {
+    "message": "Akışlar ve videolar"
+  },
+  "siteBlocksLinkedin": {
+    "message": "Ana sayfa akışı"
+  },
+  "siteBlocksReddit": {
+    "message": "Ana sayfa ve topluluk akışları"
+  }
 }

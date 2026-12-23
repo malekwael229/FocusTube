@@ -16,6 +16,8 @@ const DEFAULT_PLATFORM_SETTINGS = {
 };
 const CONFIG = {
   extensionEnabled: true,
+  storedEnabled: true,
+  siteAccess: true,
   isFocusMode: true,
   platformSettings: { ...DEFAULT_PLATFORM_SETTINGS },
   isDarkMode: true,
@@ -46,9 +48,8 @@ const CONFIG = {
     liActivity: false,
   },
 };
-// Internal event bus shared by the content scripts. A plain object, not an
-// EventTarget: in Firefox content scripts an EventTarget's listeners are not
-// called for events dispatched from the same script.
+// A plain object because Firefox content scripts do not call EventTarget listeners
+// for events dispatched from the same script.
 const FTEvents = {
   listeners: {},
   addEventListener: function (type, listener, options = {}) {
@@ -799,11 +800,8 @@ const UI = {
     const headerText = ftMessage(
       type === "strict" ? "overlayStrictModeActive" : "overlayDistractionBlocked",
     );
-    const bodyText = ftMessage("overlayProductive");
     const h1 = document.createElement("h1");
     h1.textContent = headerText;
-    const p = document.createElement("p");
-    p.textContent = bodyText;
     const btnGroup = document.createElement("div");
     btnGroup.className = "focus-tube-btn-group";
     const backBtn = document.createElement("button");
@@ -847,7 +845,7 @@ const UI = {
       btnGroup.appendChild(msgBtn);
     }
     card.appendChild(badge);
-    card.append(h1, p, btnGroup);
+    card.append(h1, btnGroup);
     overlay.appendChild(card);
     target.appendChild(overlay);
     this.startPersistence(type, platform, onAllow, onBack, options);
@@ -979,13 +977,20 @@ const UI = {
   },
 };
 (function () {
+  // Removing a site cannot unload its script from an open tab, only switch it off.
+  function applyEnabledState() {
+    CONFIG.extensionEnabled = CONFIG.storedEnabled && CONFIG.siteAccess;
+    if (CONFIG.extensionEnabled) Utils.enableExtension();
+    else Utils.disableExtension();
+  }
   // Read everything in one go. Firefox answers a list of keys much more slowly
   // on a busy page, and nothing is blocked until this returns.
   chrome.storage.local.get(
     null,
     (res) => {
       if (chrome.runtime.lastError) return;
-      CONFIG.extensionEnabled = res.ft_enabled !== false;
+      CONFIG.storedEnabled = res.ft_enabled !== false;
+      CONFIG.extensionEnabled = CONFIG.storedEnabled && CONFIG.siteAccess;
       CONFIG.isFocusMode = res.focusMode !== false;
       CONFIG.storedPlatformSettings = res.platformSettings || {};
       CONFIG.isDarkMode = res.darkMode !== false;
@@ -1034,9 +1039,8 @@ const UI = {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.ft_enabled) {
-      CONFIG.extensionEnabled = changes.ft_enabled.newValue !== false;
-      if (!CONFIG.extensionEnabled) Utils.disableExtension();
-      else Utils.enableExtension();
+      CONFIG.storedEnabled = changes.ft_enabled.newValue !== false;
+      applyEnabledState();
     }
     if (changes.focusMode) {
       CONFIG.isFocusMode = changes.focusMode.newValue !== false;
@@ -1159,6 +1163,14 @@ const UI = {
     FTEvents.dispatchEvent(new Event("ft-settings-changed"));
   });
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.action === "SITE_ACCESS") {
+      if (msg.domains.some((domain) => Site.matchesHostname(location.hostname, domain))) {
+        CONFIG.siteAccess = msg.granted;
+        applyEnabledState();
+      }
+      sendResponse({ status: "received" });
+      return;
+    }
     if (msg.action === "TIMER_COMPLETE") {
       const isContentTimerMessage = msg.target === "content";
       const isTabTimerMessage = Boolean(sender.tab);

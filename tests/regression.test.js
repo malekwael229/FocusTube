@@ -6,33 +6,15 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const readJson = (file) => JSON.parse(read(file));
-const expectedPlatformScripts = [
-  ["*://*.youtube.com/*", "content-yt.js"],
-  ["*://*.instagram.com/*", "content-ig.js"],
-  ["*://*.tiktok.com/*", "content-tt.js"],
-  ["*://*.facebook.com/*", "content-fb.js"],
-  ["*://*.linkedin.com/*", "content-li.js"],
-  ["*://reddit.com/*", "content-rd.js"],
+const siteOrigins = [
+  "*://*.youtube.com/*",
+  "*://*.instagram.com/*",
+  "*://*.tiktok.com/*",
+  "*://*.facebook.com/*",
+  "*://*.linkedin.com/*",
+  "*://reddit.com/*",
+  "*://www.reddit.com/*",
 ];
-
-function assertPerPlatformContentScripts(manifest) {
-  assert.equal(manifest.content_scripts.length, expectedPlatformScripts.length);
-
-  expectedPlatformScripts.forEach(([match, platformScript]) => {
-    const entry = manifest.content_scripts.find((script) =>
-      script.matches.includes(match),
-    );
-
-    assert.ok(entry, `Missing content script entry for ${match}`);
-    assert.deepEqual(
-      entry.matches,
-      platformScript === "content-rd.js" ? ["*://reddit.com/*", "*://www.reddit.com/*"] : [match],
-    );
-    assert.deepEqual(entry.css, ["content.css"]);
-    assert.deepEqual(entry.js, ["i18n.js", "content-common.js", platformScript]);
-    assert.equal(entry.run_at, "document_start");
-  });
-}
 
 const checks = [
   [
@@ -1269,6 +1251,7 @@ const checks = [
         "storage",
         "alarms",
         "notifications",
+        "scripting",
       ]);
       const geckoSettings = firefoxManifest.browser_specific_settings.gecko;
       if (geckoSettings.data_collection_permissions) {
@@ -1277,19 +1260,13 @@ const checks = [
           "Firefox data_collection_permissions requires strict_min_version >= 142",
         );
       }
-      assertPerPlatformContentScripts(chromeManifest);
-      assertPerPlatformContentScripts(firefoxManifest);
-      const redditOrigins = ["*://reddit.com/*", "*://www.reddit.com/*"];
-      assert.equal(chromeManifest.optional_host_permissions, undefined);
-      assert.equal(firefoxManifest.optional_permissions, undefined);
+      assert.deepEqual(chromeManifest.optional_host_permissions, siteOrigins);
+      assert.deepEqual(firefoxManifest.optional_permissions, siteOrigins);
+      assert.deepEqual(firefoxManifest.permissions, chromeManifest.permissions);
       for (const manifest of [chromeManifest, firefoxManifest]) {
-        const required = [...(manifest.host_permissions || []), ...manifest.permissions];
-        assert.deepEqual(required.filter((entry) => /reddit/.test(entry)), redditOrigins, "Reddit access is required");
+        assert.equal(manifest.host_permissions, undefined, "No site access is required");
+        assert.equal(manifest.content_scripts, undefined, "Site scripts load only for chosen sites");
         assert.equal(manifest.web_accessible_resources, undefined, "No extension files are exposed to web pages");
-        const youtube = manifest.content_scripts.find((script) => script.js.includes("content-yt.js"));
-        const facebook = manifest.content_scripts.find((script) => script.js.includes("content-fb.js"));
-        assert.deepEqual(youtube.exclude_matches, ["*://music.youtube.com/*", "*://studio.youtube.com/*"]);
-        assert.deepEqual(facebook.exclude_matches, ["*://business.facebook.com/*", "*://developers.facebook.com/*"]);
       }
       assert.equal(chromeManifest.incognito, "not_allowed");
       assert.equal(firefoxManifest.incognito, "not_allowed");
@@ -1303,14 +1280,109 @@ const checks = [
     },
   ],
   [
-    "Reddit needs no runtime access request",
-    () => {
-      for (const file of ["background.js", "popup.js", "options.js"]) {
-        assert.doesNotMatch(read(file), /chrome[.](permissions|scripting)/, file);
-      }
-      for (const locale of fs.readdirSync(path.join(root, "_locales"))) {
-        assert.equal(readJson(`_locales/${locale}/messages.json`).redditAccessTitle, undefined, locale);
-      }
+    "site scripts follow access: registered once, injected on grant, stopped on removal",
+    async () => {
+      const load = (options = {}) => {
+        const { access = [], answeringTabs = [], scheme = "chrome-extension" } = options;
+        const state = { access: [...access], registered: [], calls: [], listeners: {} };
+        const event = (name) => ({ addListener: (fn) => { state.listeners[name] = fn; } });
+        const tabs = [
+          { id: 1, host: "www.youtube.com" },
+          { id: 2, host: "music.youtube.com" },
+          { id: 3, host: "www.reddit.com" },
+        ];
+        const onHost = (pattern, host) => {
+          const wanted = pattern.split("/")[2];
+          return wanted.startsWith("*.") ? host.endsWith(wanted.slice(1)) : host === wanted;
+        };
+        const chrome = {
+          runtime: { lastError: null, onInstalled: event("installed"), getURL: (file) => `${scheme}://ft/${file}` },
+          permissions: {
+            contains: ({ origins }, done) => done(origins.every((origin) => state.access.includes(origin))),
+            onAdded: event("added"),
+            onRemoved: event("removed"),
+          },
+          tabs: {
+            create: ({ url }, done) => { state.calls.push(["open", url]); done(); },
+            query: ({ url }, done) => done(tabs.filter((tab) => !url || url.some((pattern) => onHost(pattern, tab.host)))),
+            sendMessage: (id, message, done) => {
+              state.calls.push(["tell", id, message.granted, message.domains]);
+              done(answeringTabs.includes(id) ? { status: "received" } : undefined);
+            },
+          },
+          scripting: {
+            getRegisteredContentScripts: (done) => done([...state.registered]),
+            registerContentScripts: (scripts, done) => { state.registered.push(...scripts); done(); },
+            unregisterContentScripts: ({ ids }, done) => {
+              state.registered = state.registered.filter((script) => !ids.includes(script.id));
+              done();
+            },
+            insertCSS: ({ target }, done) => { state.calls.push(["css", target.tabId]); done(); },
+            executeScript: ({ target, files }, done) => { state.calls.push(["run", target.tabId, files.at(-1)]); done(); },
+          },
+        };
+        const context = vm.createContext({ chrome, console });
+        vm.runInContext(read("platforms.js"), context);
+        vm.runInContext(read("site-access.js"), context);
+        return state;
+      };
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+      const plain = (value) => JSON.parse(JSON.stringify(value));
+      const youtube = siteOrigins.slice(0, 1);
+      const reddit = siteOrigins.slice(5);
+
+      const fresh = load();
+      fresh.listeners.installed({ reason: "install" });
+      await settle();
+      assert.deepEqual(fresh.registered, []);
+      assert.deepEqual(fresh.calls, [["open", "chrome-extension://ft/welcome.html"]]);
+
+      fresh.access.push(...youtube, ...reddit);
+      fresh.calls.length = 0;
+      fresh.listeners.added({ origins: youtube });
+      fresh.listeners.added({ origins: reddit });
+      await settle();
+      assert.deepEqual(plain(fresh.registered), [
+        {
+          id: "focustube-yt", matches: youtube,
+          excludeMatches: ["*://music.youtube.com/*", "*://studio.youtube.com/*"],
+          css: ["content.css"], js: ["i18n.js", "content-common.js", "content-yt.js"], runAt: "document_start",
+        },
+        {
+          id: "focustube-rd", matches: reddit,
+          css: ["content.css"], js: ["i18n.js", "content-common.js", "content-rd.js"], runAt: "document_start",
+        },
+      ]);
+      assert.deepEqual(
+        fresh.calls.filter(([kind]) => kind === "run"),
+        [["run", 1, "content-yt.js"], ["run", 3, "content-rd.js"]],
+        "each open tab gets its own script and YouTube Music gets none",
+      );
+
+      fresh.access = [...youtube];
+      fresh.calls.length = 0;
+      fresh.listeners.removed({ origins: reddit });
+      await settle();
+      assert.deepEqual(fresh.registered.map((script) => script.id), ["focustube-yt"]);
+      const removedDomains = ["instagram.com", "tiktok.com", "facebook.com", "linkedin.com", "reddit.com"];
+      assert.deepEqual(plain(fresh.calls), [1, 2, 3].map((id) => ["tell", id, false, removedDomains]));
+
+      const running = load({ access: reddit, answeringTabs: [3] });
+      running.listeners.added({ origins: reddit });
+      await settle();
+      assert.equal(running.calls.some(([kind]) => kind === "run"), false, "a script that still answers is not loaded twice");
+
+      const updated = load({ access: siteOrigins });
+      updated.listeners.installed({ reason: "update" });
+      await settle();
+      assert.equal(updated.registered.length, 6);
+      assert.deepEqual(updated.calls, [], "a Chromium update opens nothing and leaves open tabs alone");
+
+      const firefox = load({ access: siteOrigins, scheme: "moz-extension" });
+      firefox.listeners.installed({ reason: "update" });
+      await settle();
+      assert.equal(firefox.calls.some(([kind]) => kind === "open"), false);
+      assert.deepEqual(firefox.calls.filter(([kind]) => kind === "run").map(([, id]) => id), [1, 3]);
     },
   ],
   [
@@ -1331,7 +1403,7 @@ const checks = [
       const css = read("content.css");
       for (const pattern of [/\.ft-stories-overlay \{\s*position: absolute;[^}]*\}/, /\.ft-stories-overlay\.dark \{[^}]*\}/]) {
         const block = css.match(pattern)?.[0] || "";
-        assert.match(block, /background: linear-gradient/, `${pattern} sets a gradient`);
+        assert.match(block, /background: rgb\(/, `${pattern} sets a solid color`);
         assert.doesNotMatch(block.match(/background:[^;]*;/)?.[0] || "", /rgba\(/, `${pattern} background is opaque`);
       }
 
@@ -1348,12 +1420,14 @@ const checks = [
   ],
 ];
 
-for (const [name, check] of checks) {
-  try {
-    check();
-    console.log(`PASS ${name}`);
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
+module.exports = (async () => {
+  for (const [name, check] of checks) {
+    try {
+      await check();
+      console.log(`PASS ${name}`);
+    } catch (error) {
+      console.error(`FAIL ${name}`);
+      throw error;
+    }
   }
-}
+})();

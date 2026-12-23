@@ -49,7 +49,7 @@ The project supports Chromium browsers with a Manifest V3 build and Firefox, inc
 
 - **Strict Mode:** Blocks distracting surfaces by redirecting or showing a blocking overlay.
 - **Warn Mode:** Shows an interstitial before access where supported.
-- **Passive Mode:** Allows normal browsing while visual hiding controls can still reduce distracting entry points.
+- **Passive Mode:** Blocks nothing. Hide options you turn on still apply.
 
 ### Supported Surfaces
 
@@ -58,13 +58,14 @@ The project supports Chromium browsers with a Manifest V3 build and Firefox, inc
 - **TikTok:** Blocks common feed/video surfaces while allowing safer areas such as messages and settings.
 - **Facebook:** Blocks Reels paths and can hide Reels navigation, Stories, and People You Might Know suggestions.
 - **LinkedIn:** Can hide the main feed and "Add to your feed" sidebar card, with optional filtering for suggested, outside-network, promoted, and network-activity posts when detected.
-- **Reddit:** Hides current Reddit Home, News, Popular, All, and community feeds in Strict mode or during work timers. Warn mode offers a per-feed reveal; Passive shows feeds. Individual posts, comments, and search remain available. The legacy `old.reddit.com` interface is not covered. Reddit needs a one-time **Allow Reddit access** approval from the Reddit settings before it does anything.
+- **Reddit:** Hides current Reddit Home, News, Popular, All, and community feeds in Strict mode or during work timers. Warn mode offers a per-feed reveal; Passive shows feeds. Individual posts, comments, and search remain available. The legacy `old.reddit.com` interface is not covered.
 
 ### Productivity Tools
 
 - Built-in focus/break timer.
 - Optional browser notifications when timers complete.
 - Local blocked count.
+- A site picker on install. FocusTube asks for access only to the sites you tick, and you can change them later in the options page.
 - Popup and options pages for browser-local configuration.
 
 ---
@@ -113,7 +114,7 @@ Firefox temporary add-ons are removed when the browser restarts. Reload the mani
 Click the extension icon to open the popup:
 
 - Toggle FocusTube on or off.
-- Toggle visual distraction hiding.
+- Turn **Hide UI distractions** on or off. It controls both blocking and hiding.
 - Configure each supported platform.
 - Start or stop the focus/break timer.
 - Open the options page for timer settings, platform visibility, import/export, and reset controls.
@@ -124,6 +125,7 @@ Click the extension icon to open the popup:
 
 - Browser extension APIs for storage, alarms, notifications, popup UI, options UI, and content scripts.
 - Cross-browser manifests for Chromium and Firefox.
+- Per-site optional permissions, with content scripts registered only for chosen sites.
 - Site-specific content scripts for YouTube, Instagram, TikTok, Facebook, LinkedIn, and the current Reddit interface.
 - Shared DOM utilities for overlays, visual hiding, timer state, and SPA updates.
 - `MutationObserver`, browser navigation events, and timer-driven messaging for dynamic single-page applications.

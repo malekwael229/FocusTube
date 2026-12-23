@@ -1,4 +1,5 @@
 const LinkedIn = {
+  playHandler: null,
   initialized: false,
   observer: null,
   pendingTimeout: null,
@@ -241,7 +242,7 @@ const LinkedIn = {
       null;
     if (!feedColumn) return;
     Utils.setInlineStyle(feedColumn, "position", "relative");
-    Utils.setInlineStyle(feedColumn, "overflow", "hidden");
+    Utils.setInlineStyle(feedColumn, "overflow", "clip");
     Utils.setInlineStyle(feedColumn, "max-height", "400px");
     feedColumn.dataset.ftHidden = "true";
     const overlay = this.createOverlayElement(
@@ -251,6 +252,15 @@ const LinkedIn = {
     );
     overlay.dataset.ftMode = mode;
     feedColumn.appendChild(overlay);
+    // A video that was already playing would keep playing, with sound, under the cover.
+    LIFeed.hushMedia(feedColumn);
+    if (!this.playHandler) {
+      this.playHandler = (event) => {
+        const hiddenFeed = document.getElementById(this.feedOverlayId)?.parentElement;
+        if (hiddenFeed?.contains(event.target)) event.target.pause();
+      };
+      document.addEventListener("play", this.playHandler, true);
+    }
     // Not counted as a block: the overlay shows on every visit to the home
     // page, so counting it would turn the stat into a visit counter.
   },
@@ -348,7 +358,7 @@ const LinkedIn = {
         const addFeedCard = this.findSidebarCard("Add to your feed");
         if (addFeedCard && !addFeedCard.dataset.ftDismissed) {
           Utils.setInlineStyle(addFeedCard, "position", "relative");
-          Utils.setInlineStyle(addFeedCard, "overflow", "hidden");
+          Utils.setInlineStyle(addFeedCard, "overflow", "clip");
           const overlay = this.createSmallOverlay(
             this.addFeedOverlayId,
             ftMessage("hidden"),
@@ -409,11 +419,8 @@ const LinkedIn = {
     const icon = Utils.createBadge("ft-linkedin-overlay-icon");
     const h3 = document.createElement("h3");
     h3.textContent = title;
-    const subtitle = document.createElement("p");
-    subtitle.textContent = ftMessage("overlayProductiveShort");
     overlay.appendChild(icon);
     overlay.appendChild(h3);
-    overlay.appendChild(subtitle);
     if (showDismiss) {
       const btn = document.createElement("button");
       btn.className = "ft-linkedin-overlay-btn";
@@ -449,35 +456,20 @@ const LinkedIn = {
     UI.remove();
   },
 };
-/* --------------------------------------------------------------------------
- * LIFeed - optional classification of detected home-feed posts.
- *
- * Same shape as the Instagram module, and deliberately so: every mark is a
- * data attribute or a class, never an inline style. LinkedIn re-renders its
- * feed nodes and blanks their style attribute; attributes survive.
- *
- * Captured English author controls and exact promotion/activity labels are
- * checked only within the outer header. Icons alone and caption text are
- * not evidence. Unsupported markup/languages are left visible; extension
- * translations do not translate the site's detection signals.
- * ------------------------------------------------------------------------ */
+// Optional filter for home-feed posts. LinkedIn blanks inline styles when it re-renders, so marks are attributes or classes.
+// It reads exact English labels in the post header only. Anything it does not recognize stays visible.
 const LIFeed = {
   COLLAPSED_CLASS: "ft-li-collapsed",
   STUB_CLASS: "ft-li-stub",
   // Require a matching named author control as well as a captured icon.
-  CONNECT_ICONS: ["add-small", "connect-small"],
-  // Marks the start of the post body. Everything above it is the header,
-  // which is the only place a "Promoted" label is trustworthy - the caption
-  // is not.
+  CONNECT_ICONS: [
+    "add-small", "connect-small", "plus-outline-small", "person-plus-outline-small",
+  ],
+  LIKE_ICONS: ["thumbs-up-outline-small", "thumbs-up-outline-feed-compact"],
+  // Start of the post body. A "Promoted" label only counts above it, because captions can say anything.
   BODY_MARK: '[data-testid="expandable-text-box"]',
-  // A post author's identity block: the aria-labelled element inside the
-  // author link, e.g. aria-label="Dana Whitfield  2nd". A reshared post
-  // carries one of its own, which is how the outer post's header is told
-  // apart from the header of the post nested inside it.
-  //
-  // Read through identities() rather than directly: one author accounts for
-  // several matches of this selector, and counting them as separate people
-  // is what has to be avoided.
+  // The labelled element inside an author link, e.g. aria-label="Dana Whitfield  2nd".
+  // One author matches several times, so read it through identities().
   IDENTITY_MARK:
     'a[href*="/in/"] [aria-label], a[href*="/company/"] [aria-label]',
   MIN_COLLAPSED_HEIGHT: 260,
@@ -721,19 +713,8 @@ const LIFeed = {
     if (this.dirtyPosts.size) this.schedule();
   },
   identities: function (post) {
-    // The people named in this post's headers, in document order, one entry
-    // each.
-    //
-    // A single author matches IDENTITY_MARK three times: the avatar carries
-    // aria-label="View X's profile" on the <svg> or <img> inside its
-    // <figure>, the name block carries "X Verified Profile 2nd", and LinkedIn
-    // repeats that block in an empty div below the timestamp. Treating those
-    // as three people put the end of the header above the author's own Follow
-    // control, so every post came out as "keep" and nothing was ever hidden.
-    //
-    // The avatar is dropped by shape and the repeat by label, which leaves one
-    // entry per person - so a second entry really does mean a second person,
-    // which is what a nested repost is.
+    // One entry per person named in this post's headers, so a second entry means a nested repost.
+    // LinkedIn labels the avatar too and repeats the name block, so both are skipped.
     const found = [];
     const seen = new Set();
     post.querySelectorAll(this.IDENTITY_MARK).forEach((el) => {
@@ -747,25 +728,14 @@ const LIFeed = {
     return found;
   },
   authorLink: function (post) {
-    // The author link is the one carrying an identity block. Taking the first
-    // profile link instead picks up the "... reshared this" line above the
-    // post, which names whoever surfaced it rather than who wrote it.
+    // The first profile link can belong to whoever reshared the post, so use the identity block.
     const labelled = this.identities(post)[0];
     if (labelled) return labelled.closest("a");
     return post.querySelector('a[href*="/in/"], a[href*="/company/"]');
   },
   headerBoundary: function (post) {
-    // Where the outer post's own header stops. Whichever comes first of:
-    //
-    //   the post body      - a caption saying "promoted" is not a label, and
-    //                        a reshared post sits below the commentary;
-    //   a second identity  - a reshared post carries its own author header,
-    //                        with its own Follow or Connect control, and that
-    //                        control says nothing about the outer post.
-    //
-    // A reshare with no commentary has no body mark, which is exactly the
-    // case the second identity covers; a reshare with commentary is caught by
-    // whichever of the two comes first.
+    // The outer post's header ends at its body or at a second author, whichever comes first.
+    // A reshare without commentary has no body, so the second author marks the end.
     const body = post.querySelector(this.BODY_MARK);
     const people = this.identities(post);
     const nested = people.length > 1 ? people[1] : null;
@@ -786,10 +756,7 @@ const LIFeed = {
     const selector = this.CONNECT_ICONS.map(
       (id) => 'svg[id="' + id + '"]',
     ).join(", ");
-    // Scoped to the outer post's header. Unscoped, resharing somebody you are
-    // not connected to would hide the post of the person you follow who
-    // reshared it, because the nested post's Connect control was read as the
-    // outer post's.
+    // Header only: a reshared post's Connect button says nothing about the person who shared it.
     const boundary = this.headerBoundary(post);
     const identity = this.identities(post)[0];
     const name = this.author(post);
@@ -800,23 +767,20 @@ const LIFeed = {
       if (!this.inHeader(boundary, control)) break;
       if (!(identity.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
       if (control.disabled || control.getAttribute("aria-disabled") === "true") continue;
-      const label = this.norm(control.getAttribute("aria-label"));
+      // author() drops what follows a comma, such as "PhD", so drop it here too.
+      const label = this.norm(control.getAttribute("aria-label"))
+        .replace(/,.*?( to connect)?$/, "$1");
       if (control.querySelector(selector) &&
           (label === "Follow " + name || label === "Invite " + name + " to connect")) return control;
     }
     return null;
   },
   surfacedByPerson: function (post) {
-    // The line above the author - "Dana Whitfield likes this", "... commented"
-    // - names somebody and links to their profile. "From your activity" is the
-    // feed's own guess and carries no such link, which is what separates the
-    // two without reading either of them.
+    // "Dana Whitfield likes this" links to a profile. "From your activity" does not.
     const author = this.identities(post)[0];
     if (!author) return false;
     const authorLink = author.closest("a");
-    // The author's own avatar is a profile link too, and it sits above their
-    // name - so position alone says every post was surfaced by somebody. It
-    // is a different profile that makes it somebody else's doing.
+    // The author's own avatar also links to a profile above their name, so compare profiles, not position.
     const mine = authorLink ? this.profilePath(authorLink) : null;
     const links = post.querySelectorAll('a[href*="/in/"], a[href*="/company/"]');
     for (const link of links) {
@@ -853,9 +817,7 @@ const LIFeed = {
         node.nodeType === 1 && node.classList.contains(this.STUB_CLASS));
   },
   hushMedia: function (post) {
-    // Collapsing hides the post's children with display:none, which does not
-    // stop playback: a video in a post nobody can see would otherwise keep
-    // playing its audio.
+    // display:none does not stop playback, so a hidden video would keep playing its audio.
     post.querySelectorAll("video, audio").forEach((media) => {
       try {
         if (!media.paused) media.pause();
@@ -865,9 +827,7 @@ const LIFeed = {
     });
   },
   headerLabels: function (post) {
-    // Short text leaves above the post body and above any nested repost.
-    // Scoped that way so neither a caption that happens to say "promoted" nor
-    // a reshared post's own "Promoted" label is read as this post's.
+    // Header text only, so a caption or a reshared post cannot mark this post as promoted.
     const boundary = this.headerBoundary(post);
     const identity = this.identities(post)[0];
     if (!boundary || !identity) return [];
@@ -884,27 +844,18 @@ const LIFeed = {
     return labels;
   },
   isRendered: function (post) {
-    // The action bar is the last thing to paint, so its presence means the
-    // header - and any Follow or Connect control in it - has already been
-    // rendered.
+    // The action bar paints last, so once it exists any Follow or Connect button does too.
     return (
       !!post.querySelector('a[href*="/in/"], a[href*="/company/"]') &&
-      !!post.querySelector('svg[id="thumbs-up-outline-small"]')
+      this.LIKE_ICONS.some((id) => post.querySelector('svg[id="' + id + '"]'))
     );
   },
   author: function (post) {
-    // The header's own aria-label, e.g. "Almaz Salyakhov, Open to work
-    // Verified Profile 2nd". Taking the first profile link instead picks up
-    // the "Followed by ..." line above the post, which names whoever surfaced
-    // it rather than who wrote it.
+    // The first profile link can be the "Followed by ..." line, so read the identity block.
     const labelled = this.identities(post)[0];
     if (labelled) {
-      // e.g. "Kirill Sadchikov  2nd", "ST Engineering Verified",
-      // "Almaz Salyakhov, Open to work Verified Profile 2nd".
-      // Trailing badge words, stripped one at a time because they stack:
-      // "Harriet Vance Verified Profile 3rd+", "Dr. Sybe Rispens Premium
-      // Profile 2nd". English-only, and only cosmetic - the worst case is a
-      // couple of extra words in the placeholder's caption.
+      // Badge words stack ("Dana Whitfield Verified Profile 3rd+"), so strip them one at a time.
+      // English only. At worst the placeholder shows a few extra words.
       let label = this.norm(labelled.getAttribute("aria-label")).split(",")[0];
       let previous = null;
       while (previous !== label) {
@@ -924,13 +875,8 @@ const LIFeed = {
     return null;
   },
   postKey: function (post) {
-    // Which post this element is currently showing. LinkedIn recycles feed
-    // nodes as you scroll, so a verdict stamped on the element has to be tied
-    // to the post it was a verdict about - otherwise a recycled node carries
-    // the previous post's answer onto a new one.
-    //
-    // Also include author/body when componentkey stays stable during recycling.
-    // Only the opening is used so expanding "see more" does not revoke a reveal.
+    // LinkedIn recycles feed nodes, so a verdict belongs to the post, not the element.
+    // Only the opening of the body counts, so "see more" does not undo a reveal.
     const own = post.getAttribute("componentkey") || "";
     const link = this.authorLink(post);
     const href = link ? (link.getAttribute("href") || "?").split("?")[0] : "?";
@@ -975,11 +921,7 @@ const LIFeed = {
     const following = boundary && [...post.querySelectorAll("button, a")].some((control) =>
       this.inHeader(boundary, control) && /^(?:Following|Unfollow)(?:\s|$)/i.test(this.norm(control.getAttribute("aria-label"))));
     if (rendered && !connected && !following && this.followButton(post)) {
-      // Told apart because the two are wanted by different people: a post
-      // somebody in your network reacted to is at least connected to you,
-      // while a bare suggestion is the feed guessing. Which of them is hidden
-      // is decided in tick() from the setting, not here, so toggling the
-      // setting cannot leave a stale verdict behind.
+      // Which kind gets hidden is decided in tick(), so changing the setting leaves no stale verdict.
       const kind = this.surfacedByPerson(post) ? "activity" : "suggested";
       return verdict(kind);
     }
@@ -1057,10 +999,6 @@ const LIFeed = {
     const title = document.createElement("h3");
     title.textContent = ftMessage("hidden");
     stub.appendChild(title);
-
-    const subtitle = document.createElement("p");
-    subtitle.textContent = ftMessage("overlayProductiveShort");
-    stub.appendChild(subtitle);
 
     if (this.revealAllowed()) {
       const button = document.createElement("button");

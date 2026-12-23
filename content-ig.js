@@ -390,6 +390,8 @@ const Instagram = {
     const storyTray = this.findStoriesTray();
     if (!storyTray) return;
     Utils.setInlineStyle(storyTray, "position", "relative");
+    // The row can scroll sideways. "hidden" would still let scripts and Tab move it, "clip" does not.
+    Utils.setInlineStyle(storyTray, "overflow", "clip");
     const overlay = document.createElement("div");
     overlay.id = this.storiesOverlayId;
     overlay.className = "ft-stories-overlay";
@@ -447,10 +449,8 @@ const Instagram = {
     }
   },
 };
-// Optional home-feed filtering uses exact English labels in post chrome.
-// The site's language is independent of the extension locale. Unknown labels,
-// divider cards and ambiguous controls fail open; no followed-only guarantee.
-// Collapsed posts stay compact. The filter itself does not scroll or request posts.
+// Optional home-feed filter. It reads exact English labels, whatever language the extension uses.
+// Anything it does not recognize stays visible. It never scrolls or requests posts.
 const IGFeed = {
   COLLAPSED_CLASS: "ft-ig-collapsed",
   STUB_CLASS: "ft-ig-stub",
@@ -651,10 +651,8 @@ const IGFeed = {
         node.nodeType === 1 && node.classList.contains(this.STUB_CLASS));
   },
   hushMedia: function (post) {
-    // Collapsing hides the post's children with display:none, which does not
-    // stop playback - a Reel in a post nobody can see would otherwise keep
-    // playing its audio. Instagram restarts playback on re-render, so this is
-    // run for every collapsed post on every pass, not only at collapse time.
+    // display:none does not stop playback, and Instagram restarts it on re-render.
+    // So this runs for every collapsed post on every pass.
     post.querySelectorAll("video, audio").forEach((media) => {
       try {
         if (!media.paused) media.pause();
@@ -664,10 +662,7 @@ const IGFeed = {
     });
   },
   postChrome: function (post) {
-    // Feed posts carry no <header>. The like/comment/share <section> is the
-    // one stable landmark, and everything above it - avatar, username, time,
-    // follow control, any "Suggested"/"Sponsored" label - is the post's own
-    // chrome. Everything below is the caption and its trimmings.
+    // Feed posts have no <header>. Everything above the like/comment <section> is author info and labels.
     return post.querySelector("section");
   },
   inChrome: function (boundary, node) {
@@ -710,10 +705,7 @@ const IGFeed = {
     return match ? match[1] : null;
   },
   postKey: function (post) {
-    // Which post this element is currently showing. Instagram recycles feed
-    // nodes as you scroll, so a verdict stamped on the element has to be tied
-    // to the post it was a verdict about - otherwise a recycled node carries
-    // the previous post's answer onto a new one.
+    // Instagram recycles feed nodes, so a verdict belongs to the post, not the element.
     const time = post.querySelector("time[datetime]");
     return (
       (post.querySelector('a[href^="/p/"], a[href^="/reel/"]')?.getAttribute("href") || "?") + "|" +
