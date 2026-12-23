@@ -8,7 +8,7 @@ The repository keeps one manifest per browser family:
 
 | File | Browser model | Background entry |
 | --- | --- | --- |
-| `chrome-manifest.json` | Chromium Manifest V3 | Event-driven `background.js` service worker |
+| `chrome-manifest.json` | Chromium Manifest V3 | Event-driven service worker: `service-worker.js` loads `background.js` and the shared scripts |
 | `firefox-manifest.json` | Firefox Manifest V2, desktop and Android | Non-persistent `background.js` event page |
 
 Both manifests declare `storage`, `alarms`, `notifications`, and `scripting`. Site access is optional: nothing is granted at install, and users grant access per site for the YouTube, Instagram, TikTok, Facebook, LinkedIn, and Reddit (`reddit.com` and `www.reddit.com`) host patterns. Both use extension-page CSP that permits scripts from `self` only. Firefox also declares its extension ID, minimum Firefox version, no required data collection, and Firefox for Android support (`gecko_android`).
@@ -16,6 +16,8 @@ Both manifests declare `storage`, `alarms`, `notifications`, and `scripting`. Si
 Both manifests set English as `default_locale`. The package includes browser-native message catalogs for English, Arabic, Spanish, Brazilian Portuguese, French, German, Turkish, and Indonesian. Manifest names and descriptions use catalog references, and `i18n.js` loads before the background, popup, options, and content-script code that requests localized text.
 
 The Chromium manifest uses `action`; the Firefox manifest uses `browser_action`. The Chromium manifest puts host patterns in `optional_host_permissions`, while Firefox uses `optional_permissions`. Both manifests provide the popup, options page, shared CSS, and the existing 16, 48, and 128 pixel icons.
+
+The worker file was `background.js` until 2.6.1. Chromium can keep running a cached worker whose file name has not changed, and the 2.6.1 worker registers no site scripts, so 2.7.0 uses a new name.
 
 ## Site Access
 

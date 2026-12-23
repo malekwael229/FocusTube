@@ -4,6 +4,8 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-23
+
 - New installs start by asking which sites to block on. FocusTube asks the browser for access to those sites only, and the popup and options page show only them. Use **Change sites** in the options page to add or remove one.
 - Updating keeps the sites you already have.
 - Access to all six sites is now optional, including Reddit. This brings back the `scripting` permission, which loads FocusTube on the sites you chose. It shows no install warning.

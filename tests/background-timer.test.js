@@ -1659,6 +1659,14 @@ test("event page reloads keep a timer alive and complete it from a cold context"
   assert.deepEqual(late.calls.notifications, []);
 });
 
+test("Chromium starts the same background scripts as Firefox, under a name 2.6.1 did not use", () => {
+  const worker = readJson("chrome-manifest.json").background.service_worker;
+  assert.notEqual(worker, "background.js");
+  let loaded;
+  vm.runInNewContext(read(worker), { importScripts: (...files) => { loaded = files; } });
+  assert.deepEqual([...loaded], readJson("firefox-manifest.json").background.scripts);
+});
+
 test("Firefox manifest declares Android support and a non-persistent event page", () => {
   const firefox = readJson("firefox-manifest.json");
   assert.equal(firefox.background.persistent, false);
@@ -1733,7 +1741,7 @@ test("manifest and package allowlists remain narrow and internally consistent", 
     "*://*.tiktok.com/*", "*://*.youtube.com/*", "*://reddit.com/*", "*://www.reddit.com/*",
   ]);
   assert.deepEqual(runtimeFiles, [
-    "background.js", "i18n.js", "platforms.js", "settings.js", "site-access.js", "content-common.js", "post-filter.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",
+    "background.js", "service-worker.js", "i18n.js", "platforms.js", "settings.js", "site-access.js", "content-common.js", "post-filter.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",
     "content-tt.js", "content-yt.js", "content.css", "styles.css", "popup.html", "popup.js",
     "options.html", "options.js", "welcome.html", "welcome.css", "welcome.js",
     "_locales/en/messages.json", "_locales/ar/messages.json", "_locales/es/messages.json",

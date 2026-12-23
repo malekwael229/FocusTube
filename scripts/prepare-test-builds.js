@@ -25,6 +25,7 @@ const generatedDirectoryPattern = /^(?:chromium|firefox|FocusTube-(?:release-(?:
 const generatedZipPattern = /^(?:chromium|firefox)\.zip$|^FocusTube-(?:release-(?:chromium|firefox)-v[^/]+|test-(?:chromium|firefox))\.zip$/;
 const runtimeFiles = [
   "background.js",
+  "service-worker.js",
   "i18n.js",
   "platforms.js",
   "settings.js",

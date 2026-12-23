@@ -26,7 +26,7 @@ test("diagnostics redact query tokens, email addresses and authorization values"
   const result = redact("https://example.com/path?token=secret#private person@example.com token=secret");
   assert.equal(result, "https://example.com/path [email] token=[redacted]");
 });
-test("report output identifies the 2.6.1 browser validation", (t) => {
+test("report output identifies the 2.7.0 browser validation", (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "focustube-report-heading-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const report = new Report(directory, { requestedBrowsers: ["Fixture"] });

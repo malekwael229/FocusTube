@@ -1,7 +1,3 @@
-if (typeof importScripts === "function" && typeof globalThis.FT_I18N === "undefined") {
-  importScripts("i18n.js", "platforms.js", "settings.js", "site-access.js");
-}
-
 const ftMessage = (key, substitutions) =>
   globalThis.FT_I18N?.message(key, substitutions) || "";
 
