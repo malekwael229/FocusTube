@@ -1,6 +1,6 @@
 # Security Policy
 
-FocusTube is intended to run locally in the user's browser. It should not transmit user settings, browsing activity, or extension statistics to external servers.
+FocusTube is intended to run locally in the user's browser. It should not transmit user settings, browsing activity, or extension statistics to external servers. The one page it opens by itself is the project website's uninstall page, which links to an optional feedback form.
 
 ## Supported Version
 

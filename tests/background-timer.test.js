@@ -1663,6 +1663,17 @@ test("Firefox manifest declares Android support and a non-persistent event page"
   assert.equal(firefox.browser_specific_settings.gecko.strict_min_version, "142.0");
 });
 
+test("the uninstall page gets only the version, after the #", () => {
+  const source = read("background.js");
+  const body = source.slice(source.indexOf("function setUninstallPage()"));
+  const urls = [];
+  const run = (runtime) => vm.runInNewContext(body, { chrome: { runtime }, consumeRuntimeError() {} });
+  run({ getManifest: () => ({ version: "9.8.7" }), setUninstallURL: (url, done) => { urls.push(url); done(); } });
+  assert.deepEqual(urls, ["https://malekwael229.github.io/FocusTube/uninstalled/#version=9.8.7"]);
+  run({ getManifest: () => ({ version: "9.8.7" }) });
+  assert.equal(urls.length, 1, "browsers without the API are left alone");
+});
+
 test("Reddit stays on reddit.com and www.reddit.com only", () => {
   // m.reddit.com answers with a 301 to www.reddit.com, and old.reddit.com has
   // no shreddit-feed for content-rd.js to hide (checked 2026-11-23), so

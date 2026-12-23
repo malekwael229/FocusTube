@@ -138,7 +138,8 @@ FocusTube is designed to run locally in the browser.
 - **No analytics or tracking:** The extension code does not include analytics SDKs or telemetry calls.
 - **No remote backend:** The extension does not send browsing data or settings to a project-controlled server.
 - **Local storage:** Preferences, timer state, stats, and settings backups use browser-local APIs such as `chrome.storage.local`.
-- **User-opened links only:** The popup/options UI can open GitHub or store listing pages when the user clicks related buttons.
+- **Links:** The popup/options UI can open GitHub or store listing pages when the user clicks related buttons.
+- **Uninstall page:** After FocusTube is removed, the browser opens a page on the FocusTube website, hosted by GitHub Pages. It links to an optional feedback form hosted by Tally. Tally receives nothing unless you open the form. The link includes your FocusTube version, and answers are sent when you submit.
 
 ---
 

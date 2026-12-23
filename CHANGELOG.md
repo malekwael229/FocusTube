@@ -4,6 +4,8 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
+- After FocusTube is removed, the browser opens a page on the FocusTube website with a link to an optional feedback form hosted by Tally. The form opens only if you choose it, and its link includes your FocusTube version.
+
 ## [2.6.1] - 2026-12-02
 
 - Reddit works from install again, like the other sites. Its access is required, so there is no **Allow Reddit access** step in the popup or options page.

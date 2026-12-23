@@ -96,7 +96,7 @@ The popup starts and stops timers by sending runtime messages to the background 
 
 ## Privacy Boundary
 
-The extension runs its logic in the browser. It does not send settings, browsing activity, or statistics to a project-controlled server. Site access is used by content scripts to inspect and modify supported pages. Settings, timer state, and simple blocked-count statistics remain in browser-local storage. The only external links exposed by extension pages are user-opened project or store links.
+The extension runs its logic in the browser. It does not send settings, browsing activity, or statistics to a project-controlled server. Site access is used by content scripts to inspect and modify supported pages. Settings, timer state, and simple blocked-count statistics remain in browser-local storage. The only external links exposed by extension pages are user-opened project or store links. The background also sets an uninstall URL, so the browser opens the project website's `uninstalled/` page after removal. The version is in the URL fragment, which is not sent to the web server. That page links to an optional Tally form and passes the version only when the user opens it.
 
 ## MV2 and MV3 Differences
 

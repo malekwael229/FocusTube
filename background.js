@@ -1141,3 +1141,14 @@ chrome.runtime.onStartup.addListener(() => {
   enqueueTimerOperation((done) => reconcilePersistedTimer(true, done));
 });
 enqueueTimerOperation((done) => reconcilePersistedTimer(false, done));
+
+// Opens a page with an optional feedback form after FocusTube is removed.
+function setUninstallPage() {
+  if (!chrome.runtime.setUninstallURL || !chrome.runtime.getManifest) return;
+  const { version } = chrome.runtime.getManifest();
+  chrome.runtime.setUninstallURL(
+    `https://malekwael229.github.io/FocusTube/uninstalled/#version=${version}`,
+    () => consumeRuntimeError(),
+  );
+}
+setUninstallPage();

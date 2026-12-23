@@ -468,6 +468,10 @@ h3 {
   line-height:1.6;
   margin-top:25px
 }
+.guide-hero .install-actions + .muted {
+  max-width:720px;
+  margin-top:24px
+}
 .guide-hero .install-actions {
   justify-content:flex-start
 }
