@@ -12,7 +12,7 @@ npm.cmd ci
 npx.cmd playwright install chromium
 ```
 
-The repository requires Node.js 20.19 or newer; the pinned `css-what` does not load in the Firefox lint on older versions. The test dependencies are pinned in `package-lock.json`, including Playwright and `web-ext` 10.8.0.
+The repository requires Node.js 20.19 or newer in the 20.x line, or 22.12 or newer; the pinned `css-what` does not load in the Firefox lint on other versions. The test dependencies are pinned in `package-lock.json`, including Playwright and `web-ext` 10.8.0.
 
 On December 23, 2026, the production-only audit reports zero vulnerabilities. The full audit reports advisories in three development-only packages under `web-ext`: `domutils` (six, including [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w)), `parse5` ([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)) and `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). `domutils` stays at 3.2.2 because 4.x removes functions that the current `cheerio` release calls, which stops the Firefox lint. It needs a new `cheerio` release.
 
