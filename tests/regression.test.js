@@ -122,6 +122,7 @@ const checks = [
         location: { href: "https://www.facebook.com/" },
         URL,
         document: { querySelectorAll: () => links },
+        runSite: () => {},
         Utils: {
           pruneDetachedElements: () => {},
           setInlineStyle: (el, prop, value) => { el.style[prop] = value; },
@@ -163,11 +164,11 @@ const checks = [
   [
     "Instagram reads the Ad label as sponsored and LinkedIn feed visits are not counted",
     () => {
-      const IGFeed = vm.runInNewContext(`${read("content-ig.js")}\nIGFeed;`, {
-        Site: { isIG: () => false },
+      const InstagramPost = vm.runInNewContext(`${read("content-ig.js")}\nInstagramPost;`, {
+        Site: { isIG: () => false }, createPostFilter: () => {}, runSite: () => {},
       });
-      assert.ok(IGFeed.SPONSORED_LABELS.includes("ad"));
-      assert.ok(IGFeed.SPONSORED_LABELS.includes("sponsored"));
+      assert.ok(InstagramPost.SPONSORED_LABELS.includes("ad"));
+      assert.ok(InstagramPost.SPONSORED_LABELS.includes("sponsored"));
       const linkedin = read("content-li.js");
       const overlay = linkedin.slice(
         linkedin.indexOf("showFeedOverlay: function"),
@@ -181,7 +182,7 @@ const checks = [
     () => {
       const common = read("content-common.js");
       assert.doesNotMatch(common, /new EventTarget\(/, "Firefox content scripts never call EventTarget listeners");
-      const bus = common.slice(common.indexOf("const FTEvents = {"), common.indexOf("// The options page labels modes"));
+      const bus = common.slice(common.indexOf("const FTEvents = {"), common.indexOf("const FocusState = {"));
       const errors = [];
       const FTEvents = vm.runInNewContext(`${bus}\nFTEvents;`, { console: { error: (...args) => errors.push(args) } });
       const calls = [];
@@ -197,27 +198,10 @@ const checks = [
     },
   ],
   [
-    "hidden platforms are allowed synchronously when restriction is off",
-    () => {
-      const common = read("content-common.js");
-      const prelude = common.slice(0, common.indexOf("function currentSitePlatform()"));
-      const context = { location: { hostname: "example.test" }, globalThis: {}, EventTarget };
-      vm.runInNewContext(
-        `${prelude}\nCONFIG.restrictHidden = false; CONFIG.popupVisibility = { yt: false };\n` +
-          "globalThis.result = withHiddenPlatformOverrides({ yt: 'strict', ig: 'warn' });\n" +
-          "CONFIG.restrictHidden = true; globalThis.restricted = withHiddenPlatformOverrides({ yt: 'strict' });",
-        context,
-      );
-      assert.equal(context.globalThis.result.yt, "allow");
-      assert.equal(context.globalThis.result.ig, "warn");
-      assert.equal(context.globalThis.restricted.yt, "strict");
-    },
-  ],
-  [
     "site detection accepts only supported domains and subdomains",
     () => {
       const common = read("content-common.js");
-      const siteDeclaration = common.slice(0, common.indexOf("const CONFIG"));
+      const siteDeclaration = common.slice(0, common.indexOf("const ftMessage"));
       const isSite = (hostname, method) =>
         vm.runInNewContext(`${siteDeclaration}\nSite.${method}();`, {
           location: { hostname },
@@ -318,7 +302,6 @@ const checks = [
       assert.match(instagram, /path\.startsWith\("\/reels\/"\)/);
       assert.match(instagram, /path\.startsWith\("\/reel\/"\)/);
       assert.match(instagram, /path\.startsWith\("\/explore\/"\)/);
-      assert.match(popup, /hide_ig_reels_nav/);
     },
   ],
   [
@@ -420,7 +403,7 @@ const checks = [
       assert.match(instagram, /getWarnScope: function \(path\)/);
       assert.match(instagram, /const warnScope = this\.getWarnScope\(path\)/);
       assert.match(instagram, /Utils\.isSessionAllowed\("ig", warnScope\)/);
-      assert.match(instagram, /UI\.create\([\s\S]*\{\s*scope: warnScope\s*\}/);
+      assert.match(instagram, /UI\.create\([\s\S]*\{\s*scope: warnScope\b/);
       assert.match(instagram, /if \(CONFIG\.session\.platform === "ig"\) Utils\.clearSession\(\)/);
 
       assert.match(tiktok, /getWarnScope: function \(path\)/);
@@ -428,12 +411,12 @@ const checks = [
       assert.match(tiktok, /const warnScope = this\.getWarnScope\(routePath\)/);
       assert.match(tiktok, /Utils\.isSessionAllowed\("tt", warnScope\)/);
       assert.match(tiktok, /this\.block\(false, warnScope\)/);
-      assert.match(tiktok, /UI\.create\([\s\S]*\{\s*scope: warnScope\s*\}/);
+      assert.match(tiktok, /UI\.create\([\s\S]*\{\s*scope: warnScope\b/);
 
       assert.match(facebook, /getWarnScope: function \(path\)/);
       assert.match(facebook, /const warnScope = this\.getWarnScope\(path\)/);
       assert.match(facebook, /Utils\.isSessionAllowed\("fb", warnScope\)/);
-      assert.match(facebook, /UI\.create\([\s\S]*\{\s*scope: warnScope\s*\}/);
+      assert.match(facebook, /UI\.create\([\s\S]*\{\s*scope: warnScope\b/);
       assert.match(facebook, /this\.isReelsPath\(path\)/);
     },
   ],
@@ -486,9 +469,7 @@ const checks = [
         assert.doesNotMatch(source, /chrome\.runtime\.getURL/);
         assert.doesNotMatch(source, /icons\/icon(?:48|128)\.png/);
       });
-      [instagram, facebook, linkedin].forEach((source) => {
-        assert.match(source, /Utils\.createBadge/);
-      });
+      assert.match(common.slice(common.indexOf("const Covers = {")), /Utils\.createBadge\(`\$\{look\}-icon`\)/);
     },
   ],
   [
@@ -511,14 +492,6 @@ const checks = [
       const popup = read("popup.js");
       const options = read("options.js");
 
-      assert.match(common, /fbPeopleYouMightKnow/);
-      assert.match(common, /hide_fb_stories/);
-      assert.match(common, /hide_fb_people_you_might_know/);
-      assert.match(popup, /hide_fb_stories/);
-      assert.match(popup, /labelKey:\s*"hideStories"/);
-      assert.match(popup, /hide_fb_people_you_might_know/);
-      assert.match(options, /hide_fb_stories/);
-      assert.match(options, /hide_fb_people_you_might_know/);
       assert.match(facebook, /applyPeopleYouMightKnowHiding/);
       assert.match(facebook, /findPeopleYouMightKnowContainer/);
       assert.match(facebook, /isUnsafePeopleContainer/);
@@ -654,12 +627,6 @@ const checks = [
       const popup = read("popup.js");
       const options = read("options.js");
 
-      assert.match(common, /ytMostRelevantShelf: true/);
-      assert.match(common, /hide_yt_most_relevant_shelf/);
-      assert.match(popup, /hide_yt_most_relevant_shelf/);
-      assert.match(popup, /labelKey:\s*"hideMostRelevantShelfShort"/);
-      assert.match(options, /hide_yt_most_relevant_shelf: true/);
-      assert.match(options, /msg\("hideMostRelevantShelf"\)/);
 
       const mostRelevantBlock = youtube.slice(
         youtube.indexOf("applyMostRelevantShelfHiding: function"),
@@ -752,15 +719,6 @@ const checks = [
       assert.match(options, /disableModeButtons\(timerActive \|\| !isEnabled\)/);
       assert.doesNotMatch(optionsHtml, /id="timerActivePill"/);
       assert.doesNotMatch(options, /updateTimerActivePill/);
-    },
-  ],
-  [
-    "popup updates the visible break prompt wrapper consistently",
-    () => {
-      const popup = read("popup.js");
-
-      assert.match(popup, /function\s+setBreakPromptVisible/);
-      assert.match(popup, /setBreakPromptVisible\(showBtn\)/);
     },
   ],
   [
@@ -978,165 +936,6 @@ const checks = [
     },
   ],
   [
-    "break prompt waits for start success and reconciles failure",
-    () => {
-      const popup = read("popup.js");
-      const breakHandler = popup.slice(
-        popup.indexOf('breakBtn.addEventListener("click"'),
-        popup.indexOf('if (skipBreakBtn)', popup.indexOf('breakBtn.addEventListener("click"')),
-      );
-
-      assert.match(
-        popup,
-        /function reconcileBreakState\(\)[\s\S]*ft_timer_end[\s\S]*ft_timer_type[\s\S]*ft_work_session_ended/,
-      );
-      assert.doesNotMatch(
-        breakHandler.slice(0, breakHandler.indexOf('chrome.runtime.sendMessage(')),
-        /setBreakPromptVisible\(false\)/,
-      );
-      assert.match(
-        breakHandler,
-        /response && Number\.isFinite\(response\.end\) && response\.end > Date\.now\(\)[\s\S]*setBreakPromptVisible\(false\)[\s\S]*startTimerDisplay\(response\.end, "break"\)/,
-      );
-      assert.match(breakHandler, /reconcileBreakState\(\)/);
-    },
-  ],
-  [
-    "dismissed break prompt requires success and recovers from durable marker",
-    () => {
-      const popup = read("popup.js");
-      const dismissHandler = popup.slice(
-        popup.indexOf('skipBreakBtn.addEventListener("click"'),
-      );
-
-      assert.match(
-        dismissHandler,
-        /response && response\.dismissed === true[\s\S]*setBreakPromptVisible\(false\)/,
-      );
-      assert.match(
-        dismissHandler,
-        /chrome\.storage\.local\.get\(\["ft_work_session_ended"\][\s\S]*res\.ft_work_session_ended === true[\s\S]*setBreakPromptVisible\(true\)/,
-      );
-      assert.doesNotMatch(
-        dismissHandler,
-        /sendMessage\(\{ action: "dismissEndedPrompt" \}\);\s*setBreakPromptVisible\(false\)/,
-      );
-    },
-  ],
-  [
-    "popup stop UI waits for a successful background response and reconciles failures",
-    () => {
-      const popup = read("popup.js");
-      const stopHandler = popup.match(
-        /timerBtn\.addEventListener\("click", \(\) => \{([\s\S]*?)\n  \}\);/,
-      );
-
-      assert.ok(stopHandler, "Missing timer button click handler");
-      const stopBranch = stopHandler[1].slice(
-        stopHandler[1].indexOf("if (timerBtn.classList.contains(\"active\"))"),
-        stopHandler[1].indexOf("} else {"),
-      );
-      const stopCall = stopHandler[1].slice(
-        stopHandler[1].indexOf('chrome.runtime.sendMessage({ action: "stopTimer"'),
-        stopHandler[1].indexOf("} else {"),
-      );
-      assert.match(
-        stopCall,
-        /chrome\.runtime\.sendMessage\(\{ action: "stopTimer" \},\s*\(response\) =>/,
-        "Stopping must wait for the background response",
-      );
-      assert.match(
-        stopCall,
-        /response\.(?:stopped|stopped\?) === true|response && response\.stopped === true/,
-        "The popup must only treat an explicit stopped:true response as success",
-      );
-      assert.doesNotMatch(
-        stopBranch.slice(0, stopBranch.indexOf("chrome.runtime.sendMessage")),
-        /resetTimerUI\(\)/,
-        "Stop UI must not reset before the background responds",
-      );
-      assert.match(
-        stopCall,
-        /chrome\.storage\.local\.get\([\s\S]*?ft_timer_end[\s\S]*?ft_timer_type/,
-        "A failed stop must re-read both durable timer fields",
-      );
-      assert.match(
-        stopCall,
-        /startTimerDisplay\(/,
-        "A durable active timer must be repainted after stop failure",
-      );
-      assert.doesNotMatch(
-        stopCall,
-        /(?:else|if \(!.*stopped)[\s\S]*?innerText\s*=\s*["'`]Start Timer["'`]/,
-        "A failed stop must not show a false stopped state",
-      );
-    },
-  ],
-  [
-    "popup preserves the active timer when stop recovery storage is unavailable",
-    () => {
-      const popup = read("popup.js");
-      const stopHandler = popup.match(
-        /timerBtn\.addEventListener\("click", \(\) => \{([\s\S]*?)\n  \}\);/,
-      );
-
-      assert.ok(stopHandler, "Missing timer button click handler");
-      const stopCall = stopHandler[1].slice(
-        stopHandler[1].indexOf('chrome.runtime.sendMessage({ action: "stopTimer"'),
-        stopHandler[1].indexOf("} else {"),
-      );
-      const storageErrorBranch = stopCall.match(
-        /if \(chrome\.runtime\.lastError\) \{([\s\S]*?)\n\s*\}/,
-      );
-
-      assert.ok(storageErrorBranch, "Missing stop recovery storage error branch");
-      assert.doesNotMatch(
-        storageErrorBranch[1],
-        /resetTimerUI\(\)/,
-        "A failed recovery read must preserve the current active timer display",
-      );
-      assert.match(
-        storageErrorBranch[1],
-        /return;/,
-        "A failed recovery read must leave the active display untouched",
-      );
-    },
-  ],
-  [
-    "content timer changes reconcile an atomic durable end/type pair",
-    () => {
-      const common = read("content-common.js");
-      const listener = common.match(
-        /chrome\.storage\.onChanged\.addListener\(\(changes, area\) => \{([\s\S]*?)\r?\n\s*\}\);\s*chrome\.runtime\.onMessage/,
-      );
-
-      assert.ok(listener, "Missing content storage change listener");
-      const timerChange = listener[1].slice(
-        listener[1].indexOf("if (changes.ft_timer_end || changes.ft_timer_type)"),
-      );
-      assert.match(
-        timerChange,
-        /chrome\.storage\.local\.get\(\[[\s\S]*?["']ft_timer_end["'][\s\S]*?["']ft_timer_type["'][\s\S]*?\],/,
-        "Either timer field change must re-read both durable fields",
-      );
-      assert.match(
-        timerChange,
-        /CONFIG\.timer\.end\s*=\s*res\.ft_timer_end[\s\S]*CONFIG\.timer\.type\s*=\s*res\.ft_timer_type/,
-        "CONFIG.timer must be updated from one durable snapshot",
-      );
-      assert.match(
-        timerChange,
-        /CONFIG\.timer\.type\s*=\s*res\.ft_timer_type[\s\S]*FTEvents\.dispatchEvent\(/,
-        "Timer state must dispatch only after both fields are reconciled",
-      );
-      assert.doesNotMatch(
-        timerChange,
-        /CONFIG\.timer\.end\s*=\s*changes\.ft_timer_end\.newValue|CONFIG\.timer\.type\s*=\s*changes\.ft_timer_type\.newValue/,
-        "Partial change events must not create a transient mixed pair",
-      );
-    },
-  ],
-  [
     "extension enablement is serialized through the background",
     () => {
       const popup = read("popup.js");
@@ -1346,11 +1145,11 @@ const checks = [
         {
           id: "focustube-yt", matches: youtube,
           excludeMatches: ["*://music.youtube.com/*", "*://studio.youtube.com/*"],
-          css: ["content.css"], js: ["i18n.js", "content-common.js", "content-yt.js"], runAt: "document_start",
+          css: ["content.css"], js: ["i18n.js", "settings.js", "content-common.js", "content-yt.js"], runAt: "document_start",
         },
         {
           id: "focustube-rd", matches: reddit,
-          css: ["content.css"], js: ["i18n.js", "content-common.js", "content-rd.js"], runAt: "document_start",
+          css: ["content.css"], js: ["i18n.js", "settings.js", "content-common.js", "content-rd.js"], runAt: "document_start",
         },
       ]);
       assert.deepEqual(

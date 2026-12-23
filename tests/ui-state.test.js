@@ -173,7 +173,7 @@ async function main() {
           return original(keys, callback);
         };
       });
-      const warn = options.locator('.mode-btn[data-mode="W"]');
+      const warn = options.locator('.mode-btn[data-mode="warn"]');
       try {
         await open();
         await warn.evaluate(button => button.focus());
@@ -213,14 +213,14 @@ async function main() {
       await fresh(); await set({ platformSettings: { yt: "allow", ig: "warn", tt: "allow", fb: "warn", li: "allow", rd: "warn" } });
       await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200); await open();
       await popup.locator('[data-platform="yt"]').click();
-      await options.locator('.mode-btn[data-mode="P"]').focus();
+      await options.locator('.mode-btn[data-mode="allow"]').focus();
       if (replacement) await set({ platformSettings: replacement });
       else { await options.evaluate(() => chrome.storage.local.remove("platformSettings")); await options.waitForTimeout(100); }
       assert.equal(await options.locator("#badge-yt").textContent(), "S");
       assert.equal(await popup.locator('[data-platform="yt"] .platform-mode-badge').textContent(), "S");
-      assert.equal(await options.locator(".mode-btn.selected").getAttribute("data-mode"), "S");
+      assert.equal(await options.locator(".mode-btn.selected").getAttribute("data-mode"), "strict");
       assert.equal(await popup.locator(".mode-option-detail.selected").getAttribute("data-value"), "strict");
-      assert.equal(await options.locator('.mode-btn[data-mode="P"]').evaluate(input => document.activeElement === input), true);
+      assert.equal(await options.locator('.mode-btn[data-mode="allow"]').evaluate(input => document.activeElement === input), true);
       await popup.locator('[data-value="warn"]').click(); await options.waitForTimeout(150);
       assert.deepEqual((await options.evaluate(() => chrome.storage.local.get("platformSettings"))).platformSettings, { ...replacement, yt: "warn" });
     });
@@ -228,11 +228,11 @@ async function main() {
       await fresh(); await set({ platformSettings: { yt: "warn" } }); await open();
       const modes = options.getByRole("group", { name: "Blocking Mode" });
       const pressed = () => modes.locator('[aria-pressed="true"]').evaluateAll(all => all.map(button => button.dataset.mode));
-      assert.deepEqual(await pressed(), ["W"]);
-      await modes.locator('[data-mode="P"]').click();
-      assert.deepEqual(await pressed(), ["P"]);
+      assert.deepEqual(await pressed(), ["warn"]);
+      await modes.locator('[data-mode="allow"]').click();
+      assert.deepEqual(await pressed(), ["allow"]);
       await set({ platformSettings: { yt: "strict" } });
-      assert.deepEqual(await pressed(), ["S"]);
+      assert.deepEqual(await pressed(), ["strict"]);
     });
     await check("popup modes work by keyboard and show the saved mode", async () => {
       await fresh(); await set({ platformSettings: { yt: "strict", ig: "warn" } });
@@ -311,7 +311,7 @@ async function main() {
       }), ids);
       await options.waitForTimeout(400);
       assert.deepEqual(await modes(), Object.fromEntries(ids.map(id => [id, "warn"])));
-      await options.evaluate(ids => ids.forEach(id => savePlatformMode(id, "P")), ids);
+      await options.evaluate(ids => ids.forEach(id => FT_SETTINGS.saveMode(id, "allow")), ids);
       await options.waitForTimeout(400);
       assert.deepEqual(await modes(), Object.fromEntries(ids.map(id => [id, "allow"])));
     });
@@ -320,7 +320,7 @@ async function main() {
       await fresh(); await set({ platformSettings: {} });
       for (const id of ids) {
         await options.locator(`.platform-btn[data-platform="${id}"]`).click();
-        await options.locator('.mode-btn[data-mode="W"]').click();
+        await options.locator('.mode-btn[data-mode="warn"]').click();
         await options.waitForTimeout(100);
         const stored = (await options.evaluate(() => chrome.storage.local.get("platformSettings"))).platformSettings;
         assert.equal(stored?.[id], "warn", id);
@@ -335,6 +335,92 @@ async function main() {
       assert.equal(await popup.locator("#mainToggle").isChecked(), false);
       await set({ focusMode: true });
       assert.equal(await popup.locator("#mainToggle").isChecked(), true);
+    });
+    await check("the popup's controls cannot be used by keyboard while FocusTube is off", async () => {
+      await fresh(); await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      const usable = () => popup.locator(".platform-icon, #timerBtn").evaluateAll(buttons => buttons.filter(button => !button.disabled).length);
+      const all = await usable();
+      assert.ok(all > 1);
+      await set({ ft_enabled: false });
+      assert.equal(await usable(), 0);
+      assert.equal(await popup.locator("#enabledToggle").isDisabled(), false);
+      await set({ ft_enabled: true });
+      assert.equal(await usable(), all);
+      await popup.locator('[data-platform="yt"]').click(); await popup.waitForTimeout(300);
+      await set({ ft_enabled: false });
+      assert.equal(await popup.locator(".mode-input:enabled, .mini-switch input:enabled").count(), 0);
+      assert.equal(await popup.locator("#backBtn").isDisabled(), false);
+    });
+    await check("options shows the mode a work timer enforces", async () => {
+      await fresh(); await set({ platformSettings: { yt: "warn" } }); await open();
+      const pressed = () => options.locator('.mode-btn[aria-pressed="true"] .label').allTextContents();
+      assert.deepEqual(await pressed(), ["Warn"]);
+      await set({ ft_timer_end: Date.now() + 600000, ft_timer_type: "work" });
+      assert.deepEqual(await pressed(), ["Strict"]);
+      await set({ ft_timer_end: null });
+      assert.deepEqual(await pressed(), ["Warn"]);
+    });
+    await check("options badge says a hidden site that is not blocked is not blocked", async () => {
+      await fresh(); await set({ platformSettings: { yt: "strict" }, popup_visible_yt: false, restrictHiddenPlatforms: false });
+      const badge = options.locator("#badge-yt");
+      assert.equal(await badge.textContent(), "P");
+      await set({ popup_visible_yt: true, restrictHiddenPlatforms: true });
+      assert.equal(await badge.textContent(), "S");
+    });
+    await check("turning automatic breaks on and off keeps the Take Break choice", async () => {
+      await fresh(); await set({ autoStartBreaks: false, showBreakButton: true }); await options.reload(); await options.waitForTimeout(200);
+      const flip = () => options.locator("#autoStartBreaks").evaluate(input => input.click());
+      await flip(); await options.waitForTimeout(100); await flip(); await options.waitForTimeout(100);
+      assert.notEqual((await options.evaluate(() => chrome.storage.local.get("showBreakButton"))).showBreakButton, false);
+      assert.equal(await options.locator("#showBreakButton").isChecked(), true);
+      await options.evaluate(() => chrome.storage.local.remove(["autoStartBreaks", "showBreakButton"]));
+    });
+    const answer = (action, reply) => popup.evaluate(({ action, reply }) => {
+      window.realSend ||= chrome.runtime.sendMessage.bind(chrome.runtime);
+      window.heldReplies = [];
+      chrome.runtime.sendMessage = (message, callback) => message.action === action
+        ? (reply === "hold" ? window.heldReplies.push(callback) : callback(reply))
+        : window.realSend(message, callback);
+    }, { action, reply });
+    const openPopup = async () => { await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200); };
+    const running = () => popup.locator("#timerBtn").evaluate(button => button.classList.contains("active"));
+    const promptShown = () => popup.locator("#breakBtn").isVisible();
+    await check("the timer keeps running in the popup until a stop is confirmed", async () => {
+      await fresh(); await set({ ft_timer_end: Date.now() + 600000, ft_timer_type: "work" }); await openPopup();
+      await answer("stopTimer", "hold");
+      await popup.locator("#timerBtn").click();
+      assert.equal(await running(), true, "waiting for the answer");
+      await popup.evaluate(() => window.heldReplies[0]({ stopped: false, error: "storage" })); await popup.waitForTimeout(200);
+      assert.equal(await running(), true, "stop refused");
+      await popup.evaluate(() => {
+        const get = chrome.storage.local.get;
+        chrome.storage.local.get = (keys, callback) => {
+          Object.defineProperty(chrome.runtime, "lastError", { configurable: true, get: () => ({ message: "read failed" }) });
+          callback({});
+          delete chrome.runtime.lastError;
+          chrome.storage.local.get = get;
+        };
+        document.getElementById("timerBtn").click();
+        window.heldReplies[1](undefined);
+      });
+      await popup.waitForTimeout(200);
+      assert.equal(await running(), true, "stop refused and storage unreadable");
+    });
+    await check("the break offer stays until starting or skipping it is confirmed", async () => {
+      await fresh(); await set({ autoStartBreaks: false, showBreakButton: true, ft_work_session_ended: true }); await openPopup();
+      assert.equal(await promptShown(), true);
+      for (const [action, button] of [["startBreak", "#breakBtn"], ["dismissEndedPrompt", "#skipBreakBtn"]]) {
+        await answer(action, "hold");
+        await popup.locator(button).click(); await popup.waitForTimeout(100);
+        assert.equal(await promptShown(), true, `${action} waiting`);
+        await popup.evaluate(() => window.heldReplies[0]({ error: "storage" })); await popup.waitForTimeout(200);
+        assert.equal(await promptShown(), true, `${action} refused`);
+        assert.equal(await running(), false);
+      }
+      await answer("none", null);
+      await popup.locator("#skipBreakBtn").click(); await popup.waitForTimeout(200);
+      assert.equal(await promptShown(), false, "skipped");
+      await options.evaluate(() => chrome.storage.local.remove(["autoStartBreaks", "showBreakButton", "ft_work_session_ended"]));
     });
     const dialogs = [];
     options.on("dialog", async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });

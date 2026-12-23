@@ -218,7 +218,10 @@ function loadBackground(initial, options) {
     setTimeout: runtimeOptions.setTimeout || setTimeout,
     clearTimeout: runtimeOptions.clearTimeout || clearTimeout,
   };
-  vm.runInNewContext(read("background.js"), context, { filename: "background.js" });
+  vm.createContext(context);
+  for (const file of ["platforms.js", "settings.js", "background.js"]) {
+    vm.runInContext(read(file), context, { filename: file });
+  }
   return fake;
 }
 
@@ -1464,6 +1467,9 @@ function loadPlatform(platform) {
     },
     FocusState: { shouldBlock: false, isBreak: false, isWork: false },
     UI: { remove() {} },
+    Covers: { get: () => null, remove() {}, show() {} },
+    createPostFilter: () => ({ sync() {}, disable() {} }),
+    runSite() {},
     Utils: {
       ensureBody: (callback) => callback(),
       isExtensionEnabled: () => true,
@@ -1656,7 +1662,7 @@ test("event page reloads keep a timer alive and complete it from a cold context"
 test("Firefox manifest declares Android support and a non-persistent event page", () => {
   const firefox = readJson("firefox-manifest.json");
   assert.equal(firefox.background.persistent, false);
-  assert.deepEqual(firefox.background.scripts, ["i18n.js", "platforms.js", "site-access.js", "background.js"]);
+  assert.deepEqual(firefox.background.scripts, ["i18n.js", "platforms.js", "settings.js", "site-access.js", "background.js"]);
   assert.equal(firefox.background.service_worker, undefined, "Firefox for Android has no service workers");
   assert.deepEqual(firefox.browser_specific_settings.gecko_android, {});
   assert.equal(firefox.browser_specific_settings.gecko.id, "focustube@malekwael.com");
@@ -1727,7 +1733,7 @@ test("manifest and package allowlists remain narrow and internally consistent", 
     "*://*.tiktok.com/*", "*://*.youtube.com/*", "*://reddit.com/*", "*://www.reddit.com/*",
   ]);
   assert.deepEqual(runtimeFiles, [
-    "background.js", "i18n.js", "platforms.js", "site-access.js", "content-common.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",
+    "background.js", "i18n.js", "platforms.js", "settings.js", "site-access.js", "content-common.js", "post-filter.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",
     "content-tt.js", "content-yt.js", "content.css", "styles.css", "popup.html", "popup.js",
     "options.html", "options.js", "welcome.html", "welcome.css", "welcome.js",
     "_locales/en/messages.json", "_locales/ar/messages.json", "_locales/es/messages.json",

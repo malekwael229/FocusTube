@@ -512,14 +512,13 @@ async function main() {
    assert.equal(await page.evaluate(() => window.playCalls), 0, 'restoration never starts playback'); checks += 2;
    await change({ [`hide_${platform}_suggested`]: true });
    await page.evaluate(() => { window.mutations = 0; window.auditObserver = new MutationObserver(records => { window.mutations += records.length; }); window.auditObserver.observe(document.querySelector('main'), {subtree:true, childList:true, attributes:true, characterData:true}); });
-   await page.evaluate(platform => {
-    const feed = platform === 'ig' ? IGFeed : LIFeed;
-    window.tickCalls = 0; const tick = feed.tick;
-    feed.tick = function (...args) { window.tickCalls++; return tick.apply(this, args); };
-   }, platform);
+   await page.evaluate(() => {
+    window.framesAsked = 0; const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => { window.framesAsked++; return ask(callback); };
+   });
    await page.waitForTimeout(650);
    assert.ok(await page.evaluate(() => window.mutations) < 20, 'idle observers settle without self-induced churn'); checks++;
-   assert.ok(await page.evaluate(() => window.tickCalls) < 5, 'idle feed processing settles'); checks++;
+   assert.ok(await page.evaluate(() => window.framesAsked) < 5, 'idle feed processing settles'); checks++;
    if (platform === 'ig') {
     await change({ platformSettings: { ig: 'allow' }, ft_timer_end: null });
     await page.evaluate(() => history.pushState({}, '', '/reels/passive-without-timer'));

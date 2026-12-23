@@ -32,7 +32,7 @@ Run the complete local gate:
 npm.cmd run test:all
 ```
 
-The aggregate runner creates fresh `.tmp/test-builds/chromium` and `.tmp/test-builds/firefox` packages, then runs JavaScript syntax checks, localization and website validation, package reproducibility, regression, tooling-security and generated property tests, background timer, live-harness unit, Instagram/LinkedIn feed-filter fixture, Reddit-feed fixture, m.youtube.com Shorts fixture, Chromium UI-state and smoke, and Firefox lint checks. It removes the temporary packages after success or failure. Package reproducibility tests also rebuild generated files in `dist-release-builds` and `dist-test-builds` if those directories exist; keep any release artifacts you need to preserve outside these disposable local build directories.
+The aggregate runner creates fresh `.tmp/test-builds/chromium` and `.tmp/test-builds/firefox` packages, then runs JavaScript syntax checks, localization and website validation, package reproducibility, regression, tooling-security and generated property tests, background timer, shared settings, live-harness unit, session-rule fixture, Instagram/LinkedIn feed-filter fixture, Reddit-feed fixture, m.youtube.com Shorts fixture, Chromium UI-state and smoke, and Firefox lint checks. It removes the temporary packages after success or failure. Package reproducibility tests also rebuild generated files in `dist-release-builds` and `dist-test-builds` if those directories exist; keep any release artifacts you need to preserve outside these disposable local build directories.
 
 Run individual checks when narrowing a failure:
 
@@ -45,6 +45,8 @@ npm.cmd run test:package
 npm.cmd run test:localization
 npm.cmd run test:feeds
 npm.cmd run test:live:harness
+node --test tests/settings.test.js
+node tests/session-rules.test.js
 node tests/reddit-feed.test.js
 node scripts/prepare-test-builds.js
 node tests/ui-state.test.js --build-dir .tmp/test-builds/chromium
@@ -72,6 +74,8 @@ Remove-Item Env:FC_SEED, Env:FC_PATH
 ```
 
 These bounded generated tests run in `test:all`; they are not continuous fuzzing, browser-runtime execution, or coverage measurements. Neither `fast-check` nor the other development dependencies is included in extension packages.
+
+`tests/settings.test.js` checks `settings.js` directly: modes, timers, locks, defaults, and hide options. `tests/session-rules.test.js` checks in Chromium that a work timer covers pages the user had already revealed, and that covers follow the theme. The content-script fixtures share `tests/content-page.js`, which loads the same scripts a site receives.
 
 `test:feeds` runs sanitized Instagram/LinkedIn fixtures in Chromium with real DOM layout, mutation observers and content scripts, substituting only browser-extension APIs and site responses. It is included in `test:all`. Positive, negative, settings, timer, restoration, recycled-node and media cases exercise the opt-in filters. Requests are intercepted; these checks provide no evidence about a signed-in account or today's production site markup. Native-speaker review and authenticated cross-browser site checks remain manual release-review items.
 

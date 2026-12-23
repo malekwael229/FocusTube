@@ -274,7 +274,7 @@ function run() {
   assert.equal(arabicStories.getAttribute("dir"), "rtl");
   assert.match(
     read("content-ig.js"),
-    /text\.textContent\s*=\s*ftMessage\("storiesHidden"\)/,
+    /title: coverTitle\("span", ftMessage\("storiesHidden"\)\)/,
     "Instagram Stories overlay uses the existing localized message",
   );
 
@@ -311,7 +311,7 @@ function run() {
   const firefoxManifest = JSON.parse(read("firefox-manifest.json"));
   assert.equal(chromeManifest.default_locale, "en");
   assert.equal(firefoxManifest.default_locale, "en");
-  assert.deepEqual(firefoxManifest.background.scripts, ["i18n.js", "platforms.js", "site-access.js", "background.js"]);
+  assert.deepEqual(firefoxManifest.background.scripts, ["i18n.js", "platforms.js", "settings.js", "site-access.js", "background.js"]);
   for (const id of ["yt", "ig", "tt", "fb", "li", "rd"]) assert.equal(contentScripts(id)[0], "i18n.js", `${id} loads i18n.js first`);
   assert.match(read("welcome.html"), /i18n\.js[\s\S]*welcome\.js/);
   assert.match(read("popup.html"), /i18n\.js[\s\S]*popup\.js/);

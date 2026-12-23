@@ -34,50 +34,12 @@ const YouTube = {
     });
     window.addEventListener("popstate", () => this.runChecks());
     this.ensureObservers();
-    chrome.storage.onChanged.addListener((changes) => {
-      if (
-        changes.platformSettings ||
-        changes.focusMode ||
-        changes.ft_timer_end ||
-        changes.ft_timer_type ||
-        changes.visualHideHiddenPlatforms ||
-        changes.restrictHiddenPlatforms ||
-        changes.popup_visible_yt ||
-        changes.popup_visible_ig ||
-        changes.popup_visible_tt ||
-        changes.popup_visible_fb
-      ) {
-        this.runChecks();
-      }
-      if (
-        changes.hide_yt_shorts_nav ||
-        changes.hide_yt_shorts_shelves ||
-        changes.hide_yt_most_relevant_shelf ||
-        changes.hide_yt_playables
-      ) {
-        if (changes.hide_yt_shorts_nav) {
-          CONFIG.visualHiding.ytShortsNav =
-            changes.hide_yt_shorts_nav.newValue !== false;
-        }
-        if (changes.hide_yt_shorts_shelves) {
-          CONFIG.visualHiding.ytShortsShelves =
-            changes.hide_yt_shorts_shelves.newValue !== false;
-        }
-        if (changes.hide_yt_most_relevant_shelf) {
-          CONFIG.visualHiding.ytMostRelevantShelf =
-            changes.hide_yt_most_relevant_shelf.newValue !== false;
-        }
-        if (changes.hide_yt_playables) {
-          CONFIG.visualHiding.ytPlayables =
-            changes.hide_yt_playables.newValue !== false;
-        }
-        this.applyInlineHiding();
-      }
-    });
     FTEvents.addEventListener("ft-settings-changed", () => {
       this.lastUrl = "";
       this.lastBlockState = null;
       this.runChecks();
+      // runChecks stops early on the history page, where the hide options still apply.
+      this.applyInlineHiding();
     });
     this.runChecks();
     setTimeout(() => this.checkKick(), 500);
@@ -142,7 +104,7 @@ const YouTube = {
     this.lastUrl = currentUrl;
     this.lastBlockState = shouldBlock;
     if (window.location.pathname.replace(/\/+$/, "") === "/feed/history") {
-      this.clearSession();
+      Utils.clearSession();
       this.removeVisualFocus();
       UI.remove();
       return;
@@ -170,7 +132,7 @@ const YouTube = {
       CONFIG.platformSettings.yt === "strict" &&
       this.currentMode !== "strict"
     ) {
-      this.clearSession();
+      Utils.clearSession();
     }
     this.currentMode = CONFIG.platformSettings.yt;
     let action = "none";
@@ -207,7 +169,7 @@ const YouTube = {
     } else {
       action = "remove";
       reason = "safe page";
-      this.clearSession();
+      Utils.clearSession();
       UI.remove();
       this.checkKick();
     }
@@ -216,14 +178,14 @@ const YouTube = {
       mode: this.currentMode,
       isWork: FocusState.isWork,
       isBreak: FocusState.isBreak,
-      sessionAllowed: this.isSessionAllowed(scope),
+      sessionAllowed: Utils.isSessionAllowed("yt", scope),
       action,
       reason,
     });
   },
   handleRouteBlocking: function (isForced, scope) {
     if (!Utils.isExtensionEnabled()) return;
-    if (!isForced && this.isSessionAllowed(scope)) return;
+    if (!isForced && Utils.isSessionAllowed("yt", scope)) return;
     const mode = isForced ? "strict" : CONFIG.platformSettings.yt;
     if (mode === "strict") {
       this.isRedirecting = true;
@@ -258,19 +220,6 @@ const YouTube = {
       return;
     }
     window.location.replace(new URL("/", window.location.origin).href);
-  },
-  isSessionAllowed: function (scope) {
-    return (
-      CONFIG.session.allowUntil &&
-      CONFIG.session.allowUntil > Date.now() &&
-      CONFIG.session.platform === "yt" &&
-      CONFIG.session.scope === scope
-    );
-  },
-  clearSession: function () {
-    CONFIG.session.allowUntil = 0;
-    CONFIG.session.platform = null;
-    CONFIG.session.scope = null;
   },
   applyFocusMode: function () {
     if (!Utils.shouldApplyVisualHiding("yt")) {
@@ -567,15 +516,4 @@ const YouTube = {
     Utils.consumeKick("yt", () => UI.showKickNotification());
   },
 };
-if (Site.isYT()) {
-  if (window.__ftSettingsReady) YouTube.init();
-  else FTEvents.addEventListener("ft-settings-ready", () => YouTube.init());
-  Utils.registerLifecycle({
-    onDisable: () => YouTube.disable(),
-    onEnable: () => {
-      if (!Utils.isExtensionEnabled()) return;
-      if (!YouTube.initialized) YouTube.init();
-      else YouTube.enable();
-    },
-  });
-}
+runSite(Site.isYT(), YouTube);

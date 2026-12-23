@@ -1,42 +1,9 @@
+const { sites: SITES, modes: MODES, hideOptions, isOn, timer, isLocked, chosenMode, modeNow, modeText, saveMode } = globalThis.FT_SETTINGS;
 const msg = (key, substitutions) =>
   globalThis.FT_I18N?.message(key, substitutions) || "";
 
 document.addEventListener("DOMContentLoaded", function () {
-  const defaultSettings = {
-    ft_enabled: true,
-    ft_timer_duration: 25,
-    breakDuration: 5,
-    autoStartBreaks: true,
-    focusMode: true,
-    lockSettings: false,
-    showNotifications: true,
-    darkMode: true,
-    ft_stats_blocked: 0,
-    popup_visible_yt: true,
-    popup_visible_ig: true,
-    popup_visible_tt: true,
-    popup_visible_fb: true,
-    popup_visible_li: true,
-    popup_visible_rd: true,
-    restrictHiddenPlatforms: true,
-    visualHideHiddenPlatforms: true,
-    hide_ig_stories: true,
-    hide_fb_stories: true,
-    hide_yt_shorts_nav: true,
-    hide_yt_shorts_shelves: true,
-    hide_yt_most_relevant_shelf: true,
-    hide_yt_playables: true,
-    hide_ig_reels_nav: true,
-    hide_ig_suggested: false,
-    hide_fb_reels_nav: true,
-    hide_fb_people_you_might_know: true,
-    hide_li_feed: true,
-    hide_li_addfeed: true,
-    hide_li_suggested: false,
-    hide_li_activity: false,
-    showBreakButton: true,
-    accentColor: "#4facfe",
-  };
+  const defaultSettings = globalThis.FT_SETTINGS.defaults;
   const importBooleanKeys = new Set([
     ...Object.keys(defaultSettings).filter(
       (key) => typeof defaultSettings[key] === "boolean",
@@ -69,8 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
     ),
     "ft_timer_type",
   ]);
-  const importPlatformKeys = ["yt", "ig", "tt", "fb", "li", "rd"];
-  const importPlatformModes = new Set(["strict", "warn", "allow"]);
+  const importPlatformModes = new Set(MODES);
   const hasOwn = (object, key) =>
     Object.prototype.hasOwnProperty.call(object, key);
   function sanitizeImportData(raw) {
@@ -145,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
         invalidKeys.push("platformSettings");
       } else {
         const platformSettings = {};
-        importPlatformKeys.forEach((platform) => {
+        SITES.forEach((platform) => {
           if (!hasOwn(raw.platformSettings, platform)) return;
           const mode = raw.platformSettings[platform];
           if (importPlatformModes.has(mode)) {
@@ -262,18 +228,10 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       setToggle("autoStartBreaks", items.autoStartBreaks);
       updateBreakButtonVisibility(items.autoStartBreaks !== false);
-      setToggle(
-        "showBreakButton",
-        items.autoStartBreaks !== false ? false : items.showBreakButton,
-      );
+      setToggle("showBreakButton", items.showBreakButton);
       setToggle("lockSettings", items.lockSettings);
       setToggle("showNotifications", items.showNotifications);
-      setToggle("popup_visible_yt", items.popup_visible_yt);
-      setToggle("popup_visible_ig", items.popup_visible_ig);
-      setToggle("popup_visible_tt", items.popup_visible_tt);
-      setToggle("popup_visible_fb", items.popup_visible_fb);
-      setToggle("popup_visible_li", items.popup_visible_li);
-      setToggle("popup_visible_rd", items.popup_visible_rd);
+      SITES.forEach((site) => setToggle(`popup_visible_${site}`, items[`popup_visible_${site}`]));
       setToggle("restrictHiddenPlatforms", items.restrictHiddenPlatforms);
       setToggle("visualHideHiddenPlatforms", items.visualHideHiddenPlatforms);
       showTotalBlocked(items.ft_stats_blocked);
@@ -296,17 +254,9 @@ document.addEventListener("DOMContentLoaded", function () {
       toggle.checked = value;
     }
   }
-  function updateBreakButtonVisibility(autoStartOn, shouldSave = false) {
-    const breakButtonRow = document
-      .getElementById("showBreakButton")
-      ?.closest(".setting-row");
-    if (breakButtonRow) {
-      breakButtonRow.classList.toggle("hidden-row", autoStartOn);
-    }
-    if (autoStartOn) {
-      setToggle("showBreakButton", false);
-      if (shouldSave) saveSetting("showBreakButton", false);
-    }
+  function updateBreakButtonVisibility(autoStartOn) {
+    document.getElementById("showBreakButton")
+      ?.closest(".setting-row").classList.toggle("hidden-row", autoStartOn);
   }
   function saveSetting(key, value) {
     const setting = {};
@@ -354,7 +304,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       saveSetting(this.id, this.checked);
       if (this.id === "autoStartBreaks") {
-        updateBreakButtonVisibility(this.checked, true);
+        updateBreakButtonVisibility(this.checked);
       }
     });
   });
@@ -702,11 +652,9 @@ document.addEventListener("DOMContentLoaded", function () {
       ["ft_timer_end", "ft_timer_type", "ft_enabled", "lockSettings"],
       (res) => {
         if (revision !== disabledStateRevision) return;
-        timerActive = Boolean(
-          res.ft_timer_end && res.ft_timer_end > Date.now(),
-        );
-        const isEnabled = res.ft_enabled !== false;
-        const settingsLocked = Boolean(timerActive && res.lockSettings === true && isEnabled);
+        timerActive = timer(res).active;
+        const isEnabled = isOn(res, "ft_enabled");
+        const settingsLocked = isLocked(res);
         const enabledToggle = document.getElementById("ft_enabled");
         if (enabledToggle) enabledToggle.checked = isEnabled;
         applyExtensionEnabledState(isEnabled);
@@ -743,7 +691,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     for (const [key, { newValue }] of Object.entries(changes)) {
       if (key.startsWith("hide_")) {
-        setToggle(key, newValue ?? defaultSettings[key] ?? true);
+        setToggle(key, isOn({ [key]: newValue }, key));
         detailSettingsRevision++;
       }
     }
@@ -793,155 +741,9 @@ document.querySelectorAll(".color-preset").forEach((btn) => {
 function applyExtensionEnabledState(isEnabled) {
   document.body.classList.toggle("ft-disabled", !isEnabled);
 }
-const platforms = {
-  yt: {
-    name: msg("platformYoutube"),
-    settings: [
-      {
-        id: "hide_yt_shorts_nav",
-        label: msg("hideShortsButton"),
-      },
-      {
-        id: "hide_yt_shorts_shelves",
-        label: msg("hideShortsShelves"),
-      },
-      {
-        id: "hide_yt_most_relevant_shelf",
-        label: msg("hideMostRelevantShelf"),
-        desc: msg("hideMostRelevantShelfDescription"),
-      },
-      {
-        id: "hide_yt_playables",
-        label: msg("hidePlayables"),
-      },
-    ],
-  },
-  ig: {
-    name: msg("platformInstagram"),
-    settings: [
-      {
-        id: "hide_ig_stories",
-        label: msg("hideStories"),
-        desc: msg("hideInstagramStoriesDescription"),
-      },
-      {
-        id: "hide_ig_reels_nav",
-        label: msg("hideReelsButton"),
-      },
-      {
-        id: "hide_ig_suggested",
-        defaultValue: false,
-        label: msg("hideSuggestedPosts"),
-        desc: msg("hideSuggestedPostsDescription"),
-      },
-    ],
-  },
-  tt: { name: msg("platformTiktok"), settings: [] },
-  fb: {
-    name: msg("platformFacebook"),
-    settings: [
-      {
-        id: "hide_fb_stories",
-        label: msg("hideStories"),
-        desc: msg("hideFacebookStoriesDescription"),
-      },
-      {
-        id: "hide_fb_reels_nav",
-        label: msg("hideReelsButton"),
-        desc: msg("hideFacebookReelsDescription"),
-      },
-      {
-        id: "hide_fb_people_you_might_know",
-        label: msg("hidePeopleYouMightKnow"),
-        desc: msg("hidePeopleYouMightKnowDescription"),
-      },
-    ],
-  },
-  li: {
-    name: msg("platformLinkedin"),
-    settings: [
-      {
-        id: "hide_li_feed",
-        label: msg("hideFeed"),
-      },
-      {
-        id: "hide_li_addfeed",
-        label: msg("hideAddToFeed"),
-        desc: msg("hideAddToFeedDescription"),
-      },
-      {
-        id: "hide_li_suggested",
-        defaultValue: false,
-        label: msg("hideSuggestedPosts"),
-        desc: msg("hideSuggestedPostsDescription"),
-      },
-      {
-        id: "hide_li_activity",
-        defaultValue: false,
-        label: msg("hideNetworkActivity"),
-        desc: msg("hideNetworkActivityDescription"),
-      },
-    ],
-  },
-  rd: {
-    name: msg("platformReddit"),
-    settings: [],
-  },
-};
-const modes = [
-  {
-    id: "S",
-    label: msg("modeStrict"),
-    desc: msg("modeStrictDescription"),
-    color: "#ef4444",
-  },
-  {
-    id: "W",
-    label: msg("modeWarn"),
-    desc: msg("modeWarnDescription"),
-    color: "#f59e0b",
-  },
-  {
-    id: "P",
-    label: msg("modePassive"),
-    desc: msg("modePassiveDescription"),
-    color: "#4facfe",
-  },
-];
-const modesByPlatform = {
-  default: modes,
-  li: [
-    {
-      id: "S",
-      label: msg("modeStrict"),
-      desc: msg("modeLinkedinStrictDescription"),
-      color: "#ef4444",
-    },
-    {
-      id: "W",
-      label: msg("modeWarn"),
-      desc: msg("modeLinkedinWarnDescription"),
-      color: "#f59e0b",
-    },
-    {
-      id: "P",
-      label: msg("modePassive"),
-      desc: msg("modeLinkedinPassiveDescription"),
-      color: "#4facfe",
-    },
-  ],
-  rd: [
-    { id: "S", label: msg("modeStrict"), desc: msg("modeRedditStrictDescription"), color: "#ef4444" },
-    { id: "W", label: msg("modeWarn"), desc: msg("modeRedditWarnDescription"), color: "#f59e0b" },
-    { id: "P", label: msg("modePassive"), desc: msg("modeRedditPassiveDescription"), color: "#4facfe" },
-  ],
-};
-function getModesForPlatform(id) {
-  if (id === "li") return modesByPlatform.li;
-  if (id === "rd") return modesByPlatform.rd;
-  return modesByPlatform.default;
-}
-let platformModes = { yt: "S", ig: "S", tt: "S", fb: "S", li: "S", rd: "S" };
+const MODE_COLORS = { strict: "#ef4444", warn: "#f59e0b", allow: "#4facfe" };
+const siteName = (id) => msg(globalThis.FT_PLATFORMS.get(id).nameKey);
+let modeState = {};
 let currentPlatform = null;
 let timerActive = false;
 let platformModesRevision = 0;
@@ -949,56 +751,25 @@ let detailSettingsRevision = 0;
 let detailRenderGeneration = 0;
 function syncSelectedPlatformMode() {
   if (!currentPlatform) return;
+  const mode = timer(modeState).isWork ? "strict" : chosenMode(modeState, currentPlatform);
   document.querySelectorAll("#modeButtons .mode-btn").forEach((button) => {
-    const selected = button.dataset.mode === platformModes[currentPlatform];
+    const selected = button.dataset.mode === mode;
     button.classList.toggle("selected", selected);
     button.setAttribute("aria-pressed", selected);
-    const mode = getModesForPlatform(currentPlatform).find(
-      (mode) => mode.id === button.dataset.mode,
-    );
-    button.querySelector(".mode-radio").style.borderColor = selected ? mode.color : "";
+    button.querySelector(".mode-radio").style.borderColor = selected ? MODE_COLORS[mode] : "";
   });
+}
+function showModes() {
+  syncSelectedPlatformMode();
+  SITES.forEach(updateBadge);
 }
 function loadPlatformModes() {
   const revision = ++platformModesRevision;
-  chrome.storage.local.get(
-    ["platformSettings", "ft_timer_end", "ft_timer_type"],
-    (result) => {
-      if (revision !== platformModesRevision) return;
-      platformModes = { yt: "S", ig: "S", tt: "S", fb: "S", li: "S", rd: "S" };
-      if (result.platformSettings) {
-        const modeMap = { strict: "S", warn: "W", allow: "P" };
-        Object.keys(result.platformSettings).forEach((id) => {
-          const mode = result.platformSettings[id];
-          const nextMode = modeMap[mode] || "S";
-          platformModes[id] = nextMode;
-        });
-      }
-      syncSelectedPlatformMode();
-      const isWorkTimer =
-        result.ft_timer_end &&
-        result.ft_timer_end > Date.now() &&
-        result.ft_timer_type === "work";
-      ["yt", "ig", "tt", "fb", "li", "rd"].forEach((id) =>
-        updateBadge(id, isWorkTimer),
-      );
-    },
-  );
-}
-let modeWrites = Promise.resolve();
-function savePlatformMode(id, mode) {
-  const modeMap = { S: "strict", W: "warn", P: "allow" };
-  // Saves run one at a time, so quick changes to several sites cannot overwrite each other.
-  modeWrites = modeWrites.then(() => new Promise((resolve) => {
-    chrome.storage.local.get(["platformSettings"], (result) => {
-      if (chrome.runtime.lastError) return resolve();
-      const settings = { ...result.platformSettings, [id]: modeMap[mode] || "strict" };
-      chrome.storage.local.set({ platformSettings: settings }, () => {
-        void chrome.runtime.lastError;
-        resolve();
-      });
-    });
-  }));
+  chrome.storage.local.get(null, (result) => {
+    if (revision !== platformModesRevision) return;
+    modeState = result;
+    showModes();
+  });
 }
 function applySiteAccess(allowed) {
   const none = allowed.length === 0;
@@ -1023,14 +794,8 @@ function initPlatformGrid() {
   const platformDetail = document.getElementById("platformDetail");
   const backBtn = document.getElementById("backBtn");
   document.querySelectorAll(".platform-btn").forEach((btn) => {
-    const platform = platforms[btn.dataset.platform];
-    if (platform) {
-      btn.title = platform.name;
-      btn.setAttribute(
-        "aria-label",
-        msg("platformSettings", [platform.name]),
-      );
-    }
+    btn.title = siteName(btn.dataset.platform);
+    btn.setAttribute("aria-label", msg("platformSettings", [btn.title]));
     btn.addEventListener("click", () => {
       currentPlatform = btn.dataset.platform;
       showPlatformDetail(currentPlatform);
@@ -1049,32 +814,18 @@ function initPlatformGrid() {
       }
     });
   }
-  function updateAllBadges() {
-    chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-      const isWorkTimer =
-        res.ft_timer_end &&
-        res.ft_timer_end > Date.now() &&
-        res.ft_timer_type === "work";
-      ["yt", "ig", "tt", "fb", "li", "rd"].forEach((id) =>
-        updateBadge(id, isWorkTimer),
-      );
-    });
-  }
   loadPlatformModes();
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local") {
-      if (changes.ft_timer_end || changes.ft_timer_type) {
-        updateAllBadges();
-      }
-      if (changes.platformSettings) {
-        loadPlatformModes();
-      }
+    if (area !== "local") return;
+    const relevant = ["platformSettings", "ft_timer_end", "ft_timer_type", "restrictHiddenPlatforms"];
+    if (Object.keys(changes).some((key) => relevant.includes(key) || key.startsWith("popup_visible_"))) {
+      loadPlatformModes();
     }
   });
 }
 function showPlatformDetail(id) {
   const generation = ++detailRenderGeneration;
-  const platform = platforms[id];
+  const settings = hideOptions.filter(({ site }) => site === id);
   const platformGrid = document.getElementById("platformGrid");
   const platformDetail = document.getElementById("platformDetail");
   if (platformGrid) platformGrid.style.display = "none";
@@ -1086,37 +837,33 @@ function showPlatformDetail(id) {
   const detailName = document.getElementById("detailName");
   const sourceIcon = document.querySelector(`[data-platform="${id}"] svg, [data-platform="${id}"] .reddit-mark`);
   if (detailIcon && sourceIcon) detailIcon.replaceChildren(sourceIcon.cloneNode(true));
-  if (detailName) detailName.textContent = platform.name;
+  if (detailName) detailName.textContent = siteName(id);
   const modeContainer = document.getElementById("modeButtons");
   if (modeContainer) {
-    const availableModes = getModesForPlatform(id);
     modeContainer.replaceChildren(
-      ...availableModes.map((mode) => {
+      ...MODES.map((mode) => {
+        const text = modeText(id, mode);
         const btn = document.createElement("button");
         btn.className = "mode-btn";
         btn.disabled = true;
-        if (mode.disabled) {
-          btn.classList.add("disabled");
-          btn.disabled = true;
-        }
-        btn.dataset.mode = mode.id;
+        btn.dataset.mode = mode;
 
         const radio = document.createElement("div");
         radio.className = "mode-radio";
 
         const dot = document.createElement("div");
         dot.className = "mode-dot";
-        dot.style.background = mode.color;
+        dot.style.background = MODE_COLORS[mode];
         radio.appendChild(dot);
 
         const info = document.createElement("div");
         info.className = "mode-info";
         const label = document.createElement("span");
         label.className = "label";
-        label.textContent = mode.label;
+        label.textContent = msg(text.label);
         const desc = document.createElement("span");
         desc.className = "desc";
-        desc.textContent = mode.desc;
+        desc.textContent = msg(text.description);
         info.append(label, desc);
 
         btn.append(radio, info);
@@ -1127,18 +874,17 @@ function showPlatformDetail(id) {
     modeContainer.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (timerActive) return;
-        platformModes[id] = btn.dataset.mode;
-        syncSelectedPlatformMode();
-        savePlatformMode(id, btn.dataset.mode);
-        updateBadge(id);
+        modeState.platformSettings = { ...modeState.platformSettings, [id]: btn.dataset.mode };
+        showModes();
+        saveMode(id, btn.dataset.mode);
       });
     });
   }
   const settingsSection = document.getElementById("visualHidingSection");
   const settingsContainer = document.getElementById("settingsToggles");
-  if (platform.settings.length > 0 && settingsSection && settingsContainer) {
+  if (settings.length > 0 && settingsSection && settingsContainer) {
     settingsSection.style.display = "block";
-    const settingKeys = platform.settings.map((setting) => setting.id);
+    const settingKeys = settings.map((setting) => setting.key);
     const renderSettings = () => {
       const revision = ++detailSettingsRevision;
       chrome.storage.local.get(settingKeys, (res) => {
@@ -1150,10 +896,7 @@ function showPlatformDetail(id) {
           return;
         }
         settingsContainer.replaceChildren(
-          ...platform.settings.map((setting) => {
-            const isOn = setting.defaultValue === false
-              ? res[setting.id] === true
-              : res[setting.id] !== false;
+          ...settings.map((setting) => {
             const row = document.createElement("div");
             row.className = "setting-row";
 
@@ -1161,24 +904,24 @@ function showPlatformDetail(id) {
             info.className = "setting-info";
             const label = document.createElement("div");
             label.className = "setting-label";
-            label.textContent = setting.label;
+            label.textContent = msg(setting.label);
             info.append(label);
-            if (setting.desc) {
+            if (setting.description) {
               const desc = document.createElement("div");
               desc.className = "setting-desc";
-              desc.textContent = setting.desc;
+              desc.textContent = msg(setting.description);
               info.append(desc);
             }
 
             const toggle = document.createElement("label");
             toggle.className = "toggle-switch";
-            toggle.dataset.settingKey = setting.id;
-            label.id = `${setting.id}-label`;
+            toggle.dataset.settingKey = setting.key;
+            label.id = `${setting.key}-label`;
             const input = document.createElement("input");
             input.type = "checkbox";
             input.className = "toggle-input";
-            input.id = setting.id;
-            input.checked = isOn;
+            input.id = setting.key;
+            input.checked = isOn(res, setting.key);
             input.disabled = true;
             input.setAttribute("aria-labelledby", label.id);
             const slider = document.createElement("span");
@@ -1204,24 +947,14 @@ function showPlatformDetail(id) {
   }
   document.dispatchEvent(new Event("ft-settings-detail-rendered"));
 }
-function updateBadge(id, isWorkTimer = false) {
+function updateBadge(id) {
   const badge = document.getElementById(`badge-${id}`);
   const btn = document.querySelector(`.platform-btn[data-platform="${id}"]`);
   if (!badge) return;
-  const mode = isWorkTimer ? "S" : platformModes[id];
-  badge.textContent = mode;
-  badge.className = "platform-badge";
-  if (btn) {
-    btn.classList.remove("mode-strict", "mode-warn", "mode-passive");
-  }
-  if (mode === "S") {
-    badge.classList.add("badge-red");
-    if (btn) btn.classList.add("mode-strict");
-  } else if (mode === "W") {
-    badge.classList.add("badge-amber");
-    if (btn) btn.classList.add("mode-warn");
-  } else {
-    badge.classList.add("badge-blue");
-    if (btn) btn.classList.add("mode-passive");
-  }
+  const mode = modeNow(modeState, id);
+  badge.textContent = modeText(id, mode).letter;
+  badge.className = `platform-badge ${{ strict: "badge-red", warn: "badge-amber", allow: "badge-blue" }[mode]}`;
+  if (!btn) return;
+  btn.classList.remove("mode-strict", "mode-warn", "mode-passive");
+  btn.classList.add(mode === "allow" ? "mode-passive" : `mode-${mode}`);
 }

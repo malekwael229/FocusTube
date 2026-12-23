@@ -1,5 +1,5 @@
 if (typeof importScripts === "function" && typeof globalThis.FT_I18N === "undefined") {
-  importScripts("i18n.js", "platforms.js", "site-access.js");
+  importScripts("i18n.js", "platforms.js", "settings.js", "site-access.js");
 }
 
 const ftMessage = (key, substitutions) =>
@@ -103,15 +103,6 @@ function timerIsEnabled(snapshot) {
   return snapshot && snapshot.enabled !== false;
 }
 
-function isSettingsLocked(values) {
-  return Boolean(
-    values &&
-      values.lockSettings === true &&
-      values.ft_enabled !== false &&
-      Number(values.ft_timer_end) > Date.now(),
-  );
-}
-
 // Lets an operation through only when "Lock Settings During Timer" is not
 // holding a running timer. A failed read counts as locked.
 function unlessSettingsLocked(onLocked, proceed) {
@@ -120,7 +111,7 @@ function unlessSettingsLocked(onLocked, proceed) {
       consumeRuntimeError();
       return onLocked("storage_read_failed");
     }
-    if (isSettingsLocked(values)) return onLocked("settings_locked");
+    if (globalThis.FT_SETTINGS.isLocked(values)) return onLocked("settings_locked");
     proceed();
   });
 }
@@ -1043,18 +1034,9 @@ function completeTimer(expected, done, retryAttempt = 0, completionClaimOwned = 
               });
             };
             if (!completionClaimOwned) return transition();
+            const { ids, originsFor } = globalThis.FT_PLATFORMS;
             chrome.tabs.query(
-              {
-                url: [
-                  "*://*.youtube.com/*",
-                  "*://*.instagram.com/*",
-                  "*://*.tiktok.com/*",
-                  "*://*.facebook.com/*",
-                  "*://*.linkedin.com/*",
-                  "*://reddit.com/*",
-                  "*://www.reddit.com/*",
-                ],
-              },
+              { url: originsFor(ids) },
               (tabs) => {
                 if (chrome.runtime.lastError || tabs === undefined) {
                   consumeRuntimeError();

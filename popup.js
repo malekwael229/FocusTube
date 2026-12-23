@@ -1,4 +1,5 @@
 const { createIcon, onAccessChanged } = globalThis.FT_PLATFORMS;
+const { hideOptions, isOn, timer, isLocked, chosenMode, modeNow, modeText, offersBreak, saveMode } = globalThis.FT_SETTINGS;
 const toggle = document.getElementById("mainToggle");
 const enabledToggle = document.getElementById("enabledToggle");
 const extensionStatusLabel = document.getElementById("extensionStatusLabel");
@@ -16,19 +17,11 @@ const backBtn = document.getElementById("backBtn");
 const detailTitle = document.getElementById("detailTitle");
 const msg = (key, substitutions) =>
   globalThis.FT_I18N?.message(key, substitutions) || "";
-const defaultPlatformSettings = {
-  yt: "strict",
-  ig: "strict",
-  tt: "strict",
-  fb: "strict",
-  li: "strict",
-  rd: "strict",
-};
-let settings = { ...defaultPlatformSettings };
+// What storage holds now, kept current by the change listener.
+let stored = {};
 let currentPlatform = null;
 let timerInterval = null;
 let timerEndTime = null;
-let settingsLocked = false;
 const PLATFORM_NAMES = {
   yt: msg("platformYoutube"),
   ig: msg("platformInstagram"),
@@ -43,61 +36,34 @@ document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => document.body.classList.remove("preload"), 100);
   initReviewPrompt();
   chrome.storage.local.get(
-    [
-      "ft_enabled",
-      "focusMode",
-      "platformSettings",
-      "darkMode",
-      "ft_timer_end",
-      "ft_timer_type",
-      "ft_stats_blocked",
-      "popup_visible_yt",
-      "popup_visible_ig",
-      "popup_visible_tt",
-      "popup_visible_fb",
-      "popup_visible_li",
-      "popup_visible_rd",
-      "showBreakButton",
-      "autoStartBreaks",
-      "ft_work_session_ended",
-    ],
+    null,
     // A failed storage read passes undefined; fall back to defaults.
     (result = {}) => {
-      if (breakBtn) {
-        const autoStartOn = result.autoStartBreaks !== false;
-        const workSessionEnded = result.ft_work_session_ended === true;
-        const showBtn =
-          workSessionEnded && !autoStartOn && result.showBreakButton !== false;
-        setBreakPromptVisible(showBtn);
-      }
+      stored = result;
+      setBreakPromptVisible(offersBreak(stored));
       checkReviewPrompt(result.ft_stats_blocked || 0);
-      const isEnabled = result.ft_enabled !== false;
+      const isEnabled = isOn(stored, "ft_enabled");
       if (enabledToggle) enabledToggle.checked = isEnabled;
       toggle.checked = result.focusMode !== false;
       applyExtensionEnabledState(isEnabled);
       timerBtn.textContent = msg("startTimer");
       const isDark = resolveDarkMode(result.darkMode);
       applyTheme(isDark);
-      settings = { ...defaultPlatformSettings, ...result.platformSettings };
       updateStats(result.ft_stats_blocked || 0);
-      onAccessChanged((allowedSites) => updatePlatformVisibility(result, allowedSites));
+      onAccessChanged((allowedSites) => updatePlatformVisibility(allowedSites));
       if (result.ft_timer_end && result.ft_timer_end > Date.now()) {
         startTimerDisplay(result.ft_timer_end, result.ft_timer_type);
       }
       setupEventListeners();
-      refreshSettingsLock();
+      applyControlState();
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area === "local") {
-          if (changes.lockSettings || changes.ft_timer_end || changes.ft_enabled) {
-            refreshSettingsLock();
+          for (const [key, { newValue }] of Object.entries(changes)) {
+            if (newValue === undefined) delete stored[key];
+            else stored[key] = newValue;
           }
-          if (changes.platformSettings) {
-            settings = {
-              ...defaultPlatformSettings,
-              ...changes.platformSettings.newValue,
-            };
-            updateAllPlatformIcons();
-          }
+          if (changes.lockSettings || changes.ft_timer_end || changes.ft_enabled) applyControlState();
+          if (changes.platformSettings) updateAllPlatformIcons();
           if (changes.focusMode && !timerEndTime) {
             toggle.checked = changes.focusMode.newValue !== false;
           }
@@ -106,35 +72,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (enabledToggle) enabledToggle.checked = isEnabled;
             applyExtensionEnabledState(isEnabled);
           }
-          if (changes.ft_timer_end || changes.ft_timer_type) {
-            chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-              if (chrome.runtime.lastError) {
-                void chrome.runtime.lastError;
-                return;
-              }
-              if (res.ft_timer_end && res.ft_timer_end > Date.now()) {
-                setBreakPromptVisible(false);
-                startTimerDisplay(res.ft_timer_end, res.ft_timer_type);
-              } else {
-                resetTimerUI();
-              }
-            });
-          }
-          if (
-            changes.ft_work_session_ended &&
-            changes.ft_work_session_ended.newValue === true
-          ) {
-            chrome.storage.local.get(
-              ["autoStartBreaks", "showBreakButton"],
-              (res) => {
-                const autoStartOn = res.autoStartBreaks !== false;
-                const showBtn = !autoStartOn && res.showBreakButton !== false;
-                setBreakPromptVisible(showBtn);
-              },
-            );
-          } else if (changes.ft_work_session_ended) {
-            setBreakPromptVisible(false);
-          }
+          if (changes.ft_timer_end || changes.ft_timer_type) showTimer();
+          if (changes.ft_work_session_ended) setBreakPromptVisible(offersBreak(stored));
           if (changes.darkMode) {
             applyTheme(resolveDarkMode(changes.darkMode.newValue));
           }
@@ -152,26 +91,19 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
 });
-function refreshSettingsLock() {
-  chrome.storage.local.get(["lockSettings", "ft_enabled", "ft_timer_end"], (res) => {
-    if (chrome.runtime.lastError) {
-      void chrome.runtime.lastError;
-      return;
-    }
-    settingsLocked =
-      res.lockSettings === true &&
-      res.ft_enabled !== false &&
-      Number(res.ft_timer_end) > Date.now();
-    applySettingsLock();
+// While FocusTube is off, or a timer has locked the settings, what cannot be used is disabled, not just dimmed.
+function applyControlState() {
+  const locked = isLocked(stored);
+  const off = !isOn(stored, "ft_enabled");
+  document.body.classList.toggle("settings-locked", locked);
+  timerBtn.disabled = off || (locked && timerBtn.classList.contains("active"));
+  timerBtn.title = locked && timerBtn.disabled ? msg("lockSettingsDuringTimerDescription") : "";
+  if (enabledToggle) enabledToggle.disabled = locked;
+  document.querySelectorAll(".platform-icon, #breakBtn, #skipBreakBtn").forEach((button) => {
+    button.disabled = off;
   });
-}
-function applySettingsLock() {
-  document.body.classList.toggle("settings-locked", settingsLocked);
-  timerBtn.disabled = settingsLocked && timerBtn.classList.contains("active");
-  timerBtn.title = timerBtn.disabled ? msg("lockSettingsDuringTimerDescription") : "";
-  if (enabledToggle) enabledToggle.disabled = settingsLocked;
   document.querySelectorAll(".mini-switch input").forEach((input) => {
-    input.disabled = settingsLocked;
+    input.disabled = off || locked;
   });
   renderModeOptions();
 }
@@ -198,68 +130,53 @@ function setBreakPromptVisible(isVisible) {
   if (breakWrapper) breakWrapper.classList.toggle("hidden", !isVisible);
   if (breakBtn) breakBtn.classList.toggle("hidden", !isVisible);
 }
-function reconcileBreakState() {
-  chrome.storage.local.get(
-    ["ft_timer_end", "ft_timer_type", "ft_work_session_ended", "autoStartBreaks", "showBreakButton"],
-    (res) => {
-      if (chrome.runtime.lastError) {
-        void chrome.runtime.lastError;
-        return;
-      }
-      if (res.ft_timer_end && res.ft_timer_end > Date.now()) {
-        setBreakPromptVisible(false);
-        startTimerDisplay(res.ft_timer_end, res.ft_timer_type);
-        return;
-      }
-      resetTimerUI();
-      setBreakPromptVisible(
-        res.ft_work_session_ended === true &&
-          res.autoStartBreaks === false &&
-          res.showBreakButton !== false,
-      );
-    },
-  );
+// Shows the running timer, or what follows it.
+function showTimer() {
+  const { active, end } = timer(stored);
+  if (active) {
+    setBreakPromptVisible(false);
+    startTimerDisplay(end, stored.ft_timer_type);
+  } else {
+    resetTimerUI();
+    setBreakPromptVisible(offersBreak(stored));
+  }
+}
+// Reads storage again after a request the background could not confirm.
+function reloadTimer() {
+  chrome.storage.local.get(null, (result) => {
+    if (chrome.runtime.lastError) {
+      void chrome.runtime.lastError;
+      return;
+    }
+    stored = result;
+    showTimer();
+  });
 }
 function updateAllPlatformIcons() {
-  chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-    const isWorkTimer =
-      res.ft_timer_end &&
-      res.ft_timer_end > Date.now() &&
-      res.ft_timer_type === "work";
-    document.querySelectorAll(".platform-icon").forEach((icon) => {
-      const platform = icon.dataset.platform;
-      const mode = isWorkTimer ? "strict" : settings[platform] || "strict";
-      updatePlatformIcon(icon, mode);
-    });
+  document.querySelectorAll(".platform-icon").forEach((icon) => {
+    updatePlatformIcon(icon, modeNow(stored, icon.dataset.platform));
   });
   renderModeOptions();
 }
 function renderModeOptions() {
   if (!currentPlatform) return;
-  chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-    if (!currentPlatform) return;
-    const isWorkTimer =
-      res.ft_timer_end &&
-      res.ft_timer_end > Date.now() &&
-      res.ft_timer_type === "work";
-    const activeMode = isWorkTimer ? "strict" : settings[currentPlatform];
-    document.querySelectorAll(".mode-option-detail").forEach((option) => {
-      const input = option.querySelector(".mode-input");
-      input.checked = input.value === activeMode;
-      input.disabled = settingsLocked || (isWorkTimer && !input.checked);
-      option.classList.toggle("selected", input.checked);
-      option.classList.toggle("disabled", input.disabled);
-    });
+  const { isWork } = timer(stored);
+  const activeMode = isWork ? "strict" : chosenMode(stored, currentPlatform);
+  const unusable = isLocked(stored) || !isOn(stored, "ft_enabled");
+  document.querySelectorAll(".mode-option-detail").forEach((option) => {
+    const input = option.querySelector(".mode-input");
+    input.checked = input.value === activeMode;
+    input.disabled = unusable || (isWork && !input.checked);
+    option.classList.toggle("selected", input.checked);
+    option.classList.toggle("disabled", input.disabled);
   });
 }
-function updatePlatformVisibility(visibility, allowedSites) {
+function updatePlatformVisibility(allowedSites) {
   const platformGrid = document.querySelector(".platform-grid");
   if (!platformGrid) return;
   document.getElementById("noSites").classList.toggle("hidden", allowedSites.length > 0);
   if (currentPlatform && !allowedSites.includes(currentPlatform)) hidePlatformDetail();
-  const visiblePlatforms = allowedSites.filter(
-    (p) => visibility[`popup_visible_${p}`] !== false,
-  );
+  const visiblePlatforms = allowedSites.filter((site) => isOn(stored, `popup_visible_${site}`));
   platformGrid.replaceChildren();
   // Three per row, but four as two pairs so no site sits alone.
   const perRow = visiblePlatforms.length === 4 ? 2 : 3;
@@ -270,6 +187,7 @@ function updatePlatformVisibility(visibility, allowedSites) {
     platformGrid.appendChild(row);
   }
   updateAllPlatformIcons();
+  applyControlState();
 }
 function createPlatformButton(platform) {
   const btn = document.createElement("button");
@@ -295,54 +213,18 @@ function updatePlatformIcon(icon, mode) {
   icon.classList.remove("mode-strict", "mode-warn", "mode-allow");
   icon.classList.add(`mode-${mode}`);
   const badge = icon.querySelector(".platform-mode-badge");
-  if (badge) {
-    badge.textContent = mode === "strict" ? "S" : mode === "warn" ? "W" : "P";
-  }
+  if (badge) badge.textContent = modeText(icon.dataset.platform, mode).letter;
 }
-const PLATFORM_SETTINGS = {
-  yt: [
-    { key: "hide_yt_shorts_nav", labelKey: "hideShortsButton" },
-    { key: "hide_yt_shorts_shelves", labelKey: "hideShortsShelves" },
-    { key: "hide_yt_most_relevant_shelf", labelKey: "hideMostRelevantShelfShort" },
-    { key: "hide_yt_playables", labelKey: "hidePlayables" },
-  ],
-  ig: [
-    { key: "hide_ig_stories", labelKey: "hideStories" },
-    { key: "hide_ig_reels_nav", labelKey: "hideReelsButton" },
-    { key: "hide_ig_suggested", labelKey: "hideSuggestedPosts", defaultValue: false },
-  ],
-  fb: [
-    { key: "hide_fb_stories", labelKey: "hideStories" },
-    { key: "hide_fb_reels_nav", labelKey: "hideReelsButton" },
-    {
-      key: "hide_fb_people_you_might_know",
-      labelKey: "hidePeopleYouMightKnow",
-    },
-  ],
-  li: [
-    { key: "hide_li_feed", labelKey: "hideFeed" },
-    { key: "hide_li_addfeed", labelKey: "hideAddToFeedShort" },
-    { key: "hide_li_suggested", labelKey: "hideSuggestedPosts", defaultValue: false },
-    { key: "hide_li_activity", labelKey: "hideNetworkActivity", defaultValue: false },
-  ],
-  tt: [],
-  rd: [],
-};
 function showPlatformDetail(platform) {
   currentPlatform = platform;
   detailTitle.textContent = PLATFORM_NAMES[platform] || platform;
-  const descriptionPrefix =
-    { li: "modeLinkedin", rd: "modeReddit" }[platform] || "mode";
-  const modeNames = { strict: "Strict", warn: "Warn", allow: "Passive" };
   document.querySelectorAll(".mode-option-detail").forEach((option) => {
-    option.querySelector(".mode-desc").textContent = msg(
-      `${descriptionPrefix}${modeNames[option.dataset.value]}Description`,
-    );
+    option.querySelector(".mode-desc").textContent = msg(modeText(platform, option.dataset.value).description);
   });
   renderModeOptions();
   const settingsContainer = document.getElementById("platformSettings");
   settingsContainer.replaceChildren();
-  const platformToggles = PLATFORM_SETTINGS[platform] || [];
+  const platformToggles = hideOptions.filter(({ site }) => site === platform);
   const performTransition = () => {
     platformDetail.classList.remove("closing");
     const popupControls = document.getElementById("popupControls");
@@ -371,40 +253,28 @@ function showPlatformDetail(platform) {
       });
     }
   };
-  if (platformToggles.length > 0) {
-    chrome.storage.local.get(
-      platformToggles.map((t) => t.key),
-      (result) => {
-        platformToggles.forEach((toggle) => {
-          const defaultValue = toggle.defaultValue !== false;
-          const isChecked = result[toggle.key] === undefined
-            ? defaultValue
-            : result[toggle.key] === true;
-          const row = document.createElement("div");
-          row.className = "platform-setting-row";
-          const label = document.createElement("span");
-          label.className = "platform-setting-label";
-          label.textContent = msg(toggle.labelKey);
-          const switchLabel = document.createElement("label");
-          switchLabel.className = "mini-switch";
-          const input = document.createElement("input");
-          input.type = "checkbox";
-          input.dataset.key = toggle.key;
-          input.checked = isChecked;
-          input.disabled = settingsLocked;
-          input.setAttribute("aria-label", msg(toggle.labelKey));
-          const slider = document.createElement("span");
-          slider.className = "mini-slider";
-          switchLabel.append(input, slider);
-          row.append(label, switchLabel);
-          settingsContainer.appendChild(row);
-        });
-        performTransition();
-      },
-    );
-  } else {
-    performTransition();
-  }
+  settingsContainer.append(...platformToggles.map(createHideRow));
+  applyControlState();
+  performTransition();
+}
+function createHideRow({ key, label, shortLabel }) {
+  const row = document.createElement("div");
+  row.className = "platform-setting-row";
+  const text = document.createElement("span");
+  text.className = "platform-setting-label";
+  text.textContent = msg(shortLabel || label);
+  const switchLabel = document.createElement("label");
+  switchLabel.className = "mini-switch";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.dataset.key = key;
+  input.checked = isOn(stored, key);
+  input.setAttribute("aria-label", text.textContent);
+  const slider = document.createElement("span");
+  slider.className = "mini-slider";
+  switchLabel.append(input, slider);
+  row.append(text, switchLabel);
+  return row;
 }
 function hidePlatformDetail() {
   if (platformDetail.classList.contains("hidden")) return;
@@ -488,16 +358,8 @@ function setupEventListeners() {
   document.addEventListener("change", handleSettingChange);
   chrome.storage.onChanged.addListener((changes) => {
     for (const [key, { newValue }] of Object.entries(changes)) {
-      const toggle = document.querySelector(
-        `.mini-switch input[data-key="${key}"]`,
-      );
-      if (toggle) {
-        const descriptor = Object.values(PLATFORM_SETTINGS)
-          .flat()
-          .find((setting) => setting.key === key);
-        const defaultValue = descriptor ? descriptor.defaultValue !== false : true;
-        toggle.checked = newValue === undefined ? defaultValue : newValue === true;
-      }
+      const input = document.querySelector(`.mini-switch input[data-key="${key}"]`);
+      if (input) input.checked = isOn({ [key]: newValue }, key);
     }
   });
   timerBtn.addEventListener("click", () => {
@@ -508,17 +370,7 @@ function setupEventListeners() {
           return;
         }
         void chrome.runtime.lastError;
-        chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-          if (chrome.runtime.lastError) {
-            void chrome.runtime.lastError;
-            return;
-          }
-          if (res.ft_timer_end && res.ft_timer_end > Date.now()) {
-            startTimerDisplay(res.ft_timer_end, res.ft_timer_type);
-          } else {
-            resetTimerUI();
-          }
-        });
+        reloadTimer();
       });
     } else {
       chrome.storage.local.get(["ft_timer_duration"], (res) => {
@@ -548,7 +400,7 @@ function setupEventListeners() {
               return;
             }
             void chrome.runtime.lastError;
-            reconcileBreakState();
+            reloadTimer();
           },
         );
       });
@@ -561,17 +413,7 @@ function setupEventListeners() {
             return;
           }
           void chrome.runtime.lastError;
-          chrome.storage.local.get(["ft_work_session_ended"], (res) => {
-            if (chrome.runtime.lastError) {
-              void chrome.runtime.lastError;
-              return;
-            }
-            if (res.ft_work_session_ended === true) {
-              setBreakPromptVisible(true);
-            } else {
-              setBreakPromptVisible(false);
-            }
-          });
+          reloadTimer();
         });
       });
     }
@@ -583,30 +425,15 @@ function handleDocumentClick(e) {
   const platformIcon = e.target.closest(".platform-icon");
   if (platformIcon) showPlatformDetail(platformIcon.dataset.platform);
 }
-let modeWrites = Promise.resolve();
-// Saves run one at a time, so quick changes to several sites cannot overwrite each other.
-function saveMode(platform, mode) {
-  modeWrites = modeWrites.then(() => new Promise((resolve) => {
-    chrome.storage.local.get(["platformSettings"], (result) => {
-      if (chrome.runtime.lastError) return resolve();
-      chrome.storage.local.set({
-        platformSettings: { ...result.platformSettings, [platform]: mode },
-      }, () => {
-        void chrome.runtime.lastError;
-        resolve();
-      });
-    });
-  }));
-}
 function handleSettingChange(e) {
   if (e.target.matches(".mode-input") && currentPlatform) {
     const mode = e.target.value;
     saveMode(currentPlatform, mode);
-    settings[currentPlatform] = mode;
+    stored.platformSettings = { ...stored.platformSettings, [currentPlatform]: mode };
     updateAllPlatformIcons();
   }
   if (e.target.matches(".mini-switch input")) {
-    if (settingsLocked) {
+    if (isLocked(stored)) {
       e.target.checked = !e.target.checked;
       return;
     }
@@ -668,35 +495,27 @@ function startTimerDisplay(endTime, type) {
     const secs = Math.floor((remaining % 60000) / 1000);
     timerDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }, 1000);
-  applySettingsLock();
+  applyControlState();
 }
 function resetTimerUI() {
   if (timerInterval) clearInterval(timerInterval);
   timerInterval = null;
   timerEndTime = null;
-  chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-    if (res.ft_timer_end && res.ft_timer_end > Date.now()) {
-      startTimerDisplay(res.ft_timer_end, res.ft_timer_type);
-      return;
-    }
-    timerBtn.classList.remove("active");
-    chrome.storage.local.get(["focusMode"], (res2) => {
-      timerBtn.textContent = msg("startTimer");
-      toggle.checked = res2.focusMode !== false;
-    });
-    timerDisplay.classList.add("fade-out");
-    if (timerTypeLabel) timerTypeLabel.classList.add("hidden");
-    clearTimeout(timerFadeTimeout);
-    timerFadeTimeout = setTimeout(() => {
-      timerDisplay.classList.add("hidden");
-      timerDisplay.classList.remove("fade-out");
-      timerDisplay.textContent = "00:00";
-    }, 100);
-    toggle.disabled = false;
-    if (toggleLockedLabel) toggleLockedLabel.classList.add("hidden");
-    updateAllPlatformIcons();
-    refreshSettingsLock();
-  });
+  timerBtn.classList.remove("active");
+  timerBtn.textContent = msg("startTimer");
+  toggle.checked = isOn(stored, "focusMode");
+  toggle.disabled = false;
+  if (toggleLockedLabel) toggleLockedLabel.classList.add("hidden");
+  timerDisplay.classList.add("fade-out");
+  if (timerTypeLabel) timerTypeLabel.classList.add("hidden");
+  clearTimeout(timerFadeTimeout);
+  timerFadeTimeout = setTimeout(() => {
+    timerDisplay.classList.add("hidden");
+    timerDisplay.classList.remove("fade-out");
+    timerDisplay.textContent = "00:00";
+  }, 100);
+  updateAllPlatformIcons();
+  applyControlState();
 }
 const STORE_URLS = {
   chrome:

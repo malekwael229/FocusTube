@@ -29,7 +29,7 @@
     "open_in_tab": true
   },
   "background": {
-    "scripts": ["i18n.js", "platforms.js", "site-access.js", "background.js"],
+    "scripts": ["i18n.js", "platforms.js", "settings.js", "site-access.js", "background.js"],
     "persistent": false
   },
   "icons": {

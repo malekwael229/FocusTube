@@ -67,7 +67,7 @@ async function main() {
       version: "2.6.0",
       host_permissions: hosts,
       permissions: rest.permissions.filter((permission) => permission !== "scripting"),
-      content_scripts: [{ matches: REDDIT, css: ["content.css"], js: ["i18n.js", "content-common.js", "content-rd.js"], run_at: "document_start" }],
+      content_scripts: [{ matches: REDDIT, css: ["content.css"], js: ["i18n.js", "settings.js", "content-common.js", "content-rd.js"], run_at: "document_start" }],
     };
   };
   let context;
@@ -176,7 +176,7 @@ async function main() {
     await check("YouTube Music stays excluded", async () => {
       const scripts = await worker.evaluate(() => chrome.scripting.getRegisteredContentScripts({ ids: ["focustube-yt"] }));
       assert.deepEqual(scripts[0].excludeMatches, ["*://music.youtube.com/*", "*://studio.youtube.com/*"]);
-      assert.deepEqual(scripts[0].js, ["i18n.js", "content-common.js", "content-yt.js"]);
+      assert.deepEqual(scripts[0].js, ["i18n.js", "settings.js", "content-common.js", "content-yt.js"]);
       assert.equal(scripts[0].runAt, "document_start");
     });
 

@@ -14,19 +14,6 @@ const TikTok = {
     document.body.classList.add("ft-platform-tt");
     this.ensureObservers();
     window.addEventListener("popstate", () => this.runChecks());
-    chrome.storage.onChanged.addListener((changes) => {
-      if (
-        changes.platformSettings ||
-        changes.focusMode ||
-        changes.ft_timer_end ||
-        changes.ft_timer_type ||
-        changes.popup_visible_tt ||
-        changes.restrictHiddenPlatforms ||
-        changes.visualHideHiddenPlatforms
-      ) {
-        this.runChecks();
-      }
-    });
     FTEvents.addEventListener("ft-settings-changed", () => this.runChecks());
     this.runChecks();
   },
@@ -79,11 +66,11 @@ const TikTok = {
     }
     this.currentMode = CONFIG.platformSettings.tt;
     if (this.isSafePage(routePath)) {
-      if (Utils.isSessionAllowed("tt")) Utils.clearSession();
+      if (CONFIG.session.platform === "tt") Utils.clearSession();
       action = "remove";
       reason = "safe page";
       UI.remove();
-    } else if (Utils.isSessionAllowed("tt", warnScope) && !FocusState.isWork) {
+    } else if (Utils.isSessionAllowed("tt", warnScope)) {
       action = "allow";
       reason = "session allowed";
       UI.remove();
@@ -208,19 +195,8 @@ const TikTok = {
         this.runChecks();
       },
       () => this.leave(),
-      { scope: warnScope },
+      { scope: warnScope, onMessages: () => this.openMessages() },
     );
   },
 };
-if (Site.isTT()) {
-  if (window.__ftSettingsReady) TikTok.init();
-  else FTEvents.addEventListener("ft-settings-ready", () => TikTok.init());
-  Utils.registerLifecycle({
-    onDisable: () => TikTok.disable(),
-    onEnable: () => {
-      if (!Utils.isExtensionEnabled()) return;
-      if (!TikTok.initialized) TikTok.init();
-      else TikTok.enable();
-    },
-  });
-}
+runSite(Site.isTT(), TikTok);
