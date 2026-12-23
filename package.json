@@ -25,8 +25,8 @@
   },
   "overrides": {
     "adm-zip": "0.6.1",
+    "css-what": "8.1.0",
     "web-ext": {
-      "css-what": "8.1.0",
       "fx-runner": "1.7.0"
     }
   },

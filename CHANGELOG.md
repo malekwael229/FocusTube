@@ -20,6 +20,7 @@ All notable project-facing changes are documented here.
 - Hidden Stories on Instagram and Facebook, and the hidden LinkedIn feed, can no longer be scrolled back into view. Videos in the hidden LinkedIn feed now pause.
 - Hiding suggested and network-activity posts on LinkedIn works again after LinkedIn changed its icons, and now also covers people with a title such as "PhD" after their name.
 - After FocusTube is removed, the browser opens a page on the FocusTube website with a link to an optional feedback form hosted by Tally. The form opens only if you choose it, and its link includes your FocusTube version.
+- Updated `css-what` in the development tools to 8.1.0. Nothing in the shipped extension changes.
 
 ## [2.6.1] - 2026-12-02
 

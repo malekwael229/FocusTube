@@ -16,7 +16,7 @@ The repository requires Node.js 20.19 or newer in the 20.x line, or 22.12 or new
 
 On December 23, 2026, the production-only audit reports zero vulnerabilities. The full audit reports advisories in three development-only packages under `web-ext`: `domutils` (six, including [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w)), `parse5` ([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)) and `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). `domutils` stays at 3.2.2 because 4.x removes functions that the current `cheerio` release calls, which stops the Firefox lint. It needs a new `cheerio` release.
 
-A scoped override selects `css-what` 8.1.0 under `web-ext`, which fixes [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4). Remove it when `web-ext` brings in a `cheerio` release that uses `css-what` 8.1.0 or newer.
+An override selects `css-what` 8.1.0, which `web-ext` brings in. It fixes [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4). Remove it when `web-ext` brings in a `cheerio` release that uses `css-what` 8.1.0 or newer.
 
 `node-forge` 1.4.4 fixes [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), reached through development-only `web-ext`, and `cross-spawn` 7.1.2 fixes [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), reached through development-only ESLint. Neither is part of FocusTube's build/lint output or shipped extension. Audit output is not suppressed.
 
