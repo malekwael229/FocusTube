@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "__MSG_extensionName__",
-  "version": "2.6.1",
+  "version": "2.7.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "incognito": "not_allowed",
@@ -29,7 +29,7 @@
     "open_in_tab": true
   },
   "background": {
-    "scripts": ["i18n.js", "platforms.js", "site-access.js", "background.js"],
+    "scripts": ["i18n.js", "platforms.js", "settings.js", "site-access.js", "background.js"],
     "persistent": false
   },
   "icons": {

@@ -8,7 +8,7 @@ The repository keeps one manifest per browser family:
 
 | File | Browser model | Background entry |
 | --- | --- | --- |
-| `chrome-manifest.json` | Chromium Manifest V3 | Event-driven `background.js` service worker |
+| `chrome-manifest.json` | Chromium Manifest V3 | Event-driven service worker: `service-worker.js` loads `background.js` and the shared scripts |
 | `firefox-manifest.json` | Firefox Manifest V2, desktop and Android | Non-persistent `background.js` event page |
 
 Both manifests declare `storage`, `alarms`, `notifications`, and `scripting`. Site access is optional: nothing is granted at install, and users grant access per site for the YouTube, Instagram, TikTok, Facebook, LinkedIn, and Reddit (`reddit.com` and `www.reddit.com`) host patterns. Both use extension-page CSP that permits scripts from `self` only. Firefox also declares its extension ID, minimum Firefox version, no required data collection, and Firefox for Android support (`gecko_android`).
@@ -17,6 +17,8 @@ Both manifests set English as `default_locale`. The package includes browser-nat
 
 The Chromium manifest uses `action`; the Firefox manifest uses `browser_action`. The Chromium manifest puts host patterns in `optional_host_permissions`, while Firefox uses `optional_permissions`. Both manifests provide the popup, options page, shared CSS, and the existing 16, 48, and 128 pixel icons.
 
+The worker file was `background.js` until 2.6.1. Chromium can keep running a cached worker whose file name has not changed, and the 2.6.1 worker registers no site scripts, so 2.7.0 uses a new name.
+
 ## Site Access
 
 `platforms.js` lists each site's name, icon, origins, and excluded paths. The browser's own grants are the only record of which sites are chosen; FocusTube stores no copy.
@@ -24,6 +26,10 @@ The Chromium manifest uses `action`; the Firefox manifest uses `browser_action`.
 - `welcome.html` is the site picker. It opens on install when no site is granted, and from the popup and options page.
 - `site-access.js` registers a content script for each granted site with the `scripting` API, unregisters it when access is removed, and starts or stops blocking in tabs that are already open.
 - The popup and options page show only granted sites. **Sites in the popup** is separate: it hides a granted site from the popup without removing access.
+
+## Shared Rules
+
+`settings.js` answers every question about stored settings: which hide options exist and their defaults, whether a timer is running, whether settings are locked, which mode the user chose for a site, and which mode applies now. The background, popup, options page, site picker, and content scripts all load it. To add a hide option, add one row to its `hideOptions` table and its messages, then use its `name` in the site script.
 
 ## Build and Packaging
 
@@ -51,7 +57,7 @@ Listeners register synchronously at the top level before startup reconciliation 
 
 ## Content Scripts
 
-Each supported host receives `i18n.js`, `content-common.js`, and then one adapter at `document_start`:
+Each supported host receives `i18n.js`, `settings.js`, `content-common.js`, and then one adapter at `document_start`. Instagram and LinkedIn also receive `post-filter.js` before their adapter:
 
 | Host | Adapter |
 | --- | --- |
@@ -66,7 +72,7 @@ The Reddit adapter recognizes Home, News, Popular, All, and community feed route
 
 YouTube Playables route blocking and visual hiding are separate controls. The `hide_yt_playables` setting participates in visual hiding only when global visual hiding and the platform visibility rules allow it; it does not change route policy. `FocusState.shouldBlock` is false when the extension is disabled and otherwise true for a work timer or focus mode outside a break. Thus `/playables` redirects in Strict/work, shows the Warn interstitial in Warn mode, and remains accessible in Passive/break while eligible Playables navigation and shelves can still be hidden.
 
-The shared script defines site detection, configuration, focus and timer state, DOM utilities, media locking and recovery, overlays, local statistics messages, settings synchronization, and timer-completion handling. The adapter owns route rules and selectors for its site. Adapters add platform classes, apply blocking or Warn overlays, hide configured visual surfaces, and restore page state when disabled.
+The shared script defines site detection, configuration, focus and timer state, DOM utilities, media locking and recovery, overlays, local statistics messages, settings synchronization, and timer-completion handling. Its `Covers` object owns every in-page cover, so theme changes and removal work the same on each site, and `runSite` starts and stops an adapter. The adapter owns route rules and selectors for its site. Adapters add platform classes, apply blocking or Warn overlays, hide configured visual surfaces, and restore page state when disabled.
 
 ## Localization Boundary
 
@@ -82,7 +88,7 @@ Automatic localization is limited to the extension UI. Site adapters still recog
 
 LinkedIn suggestion/promotion and network-activity settings are independent; granular processing is suspended while the whole-feed overlay is active. With Focus Mode active, Strict offers no reveal button; Warn and Passive permit a page-local reveal. A work timer forces Strict, and breaks or disabling the setting/extension restore filtered posts. New post identity or classification invalidates earlier decisions on recycled nodes.
 
-The filters coalesce mutation bursts within the detected feed root, restore detached/replaced nodes, and bound stub repair attempts. Instagram uses a compact collapsed placeholder while LinkedIn preserves the post's measured height; Instagram strict/work modes keep the owned sentinel hidden, while warn/passive modes retain the compact "View anyway" row. The filters do not scroll or request posts. Hidden media is paused, including subsequent play events; restoration does not start playback. Extension-owned notices use the existing localization helpers and scoped direction metadata. No feed content is stored or sent elsewhere.
+`post-filter.js` hides, restores, and re-checks posts for both sites. Each adapter supplies only how to recognize a post and its author. The filters coalesce mutation bursts within the detected feed root, restore detached/replaced nodes, and bound stub repair attempts. Instagram uses a compact collapsed placeholder while LinkedIn preserves the post's measured height; Instagram strict/work modes keep the owned sentinel hidden, while warn/passive modes retain the compact "View anyway" row. The filters do not scroll or request posts. Hidden media is paused, including subsequent play events; restoration does not start playback. Extension-owned notices use the existing localization helpers and scoped direction metadata. No feed content is stored or sent elsewhere.
 
 ## DOM and SPA Behavior
 
@@ -100,7 +106,7 @@ For DM-opened Reels using `/p/<shortcode>/`, Strict/work blocking requires exact
 
 `chrome.storage.local` is the durable source of truth for extension settings, platform modes, visual-hiding toggles, popup visibility, timer state, notification preference, and local blocked-count statistics. Localization changes display strings only; storage keys and stored values remain unchanged. Popup, options, background, and content scripts read or react to the same storage area, but only `background.js` mutates timer-state keys. Popup, options, and content scripts request timer mutations through serialized runtime messages handled by the background context. Null, undefined, primitive, array, and invalid-JSON runtime request shapes are rejected, while valid message type names remain unchanged. Partial `storage.onChanged` events are not reconstructed into timer state or alarms; timer identity is read from storage before timer side effects.
 
-The popup starts and stops timers by sending runtime messages to the background context. A failed popup stop does not show a false stopped state; it re-reads the durable timer end and type and repaints an active timer when one remains. If that recovery read fails, it leaves the current active display unchanged. Popup break start waits for a successful response and rereads durable timer state after failure; dismiss waits for a successful response and rereads the durable ended-session marker after failure. `dismissEndedPrompt` returns a structured failure when marker removal fails. Options import and Clear All Data use the `replaceSettings` message; the background accepts it only from a sender whose runtime ID matches `chrome.runtime.id` and whose URL starts with the `chrome.runtime.getURL("")` origin, including Firefox `moz-extension://` pages. Import validation requires `ft_timer_end` and `ft_timer_type` together, with `work` or `break` as the timer type. Replacement stages existing-key writes, obsolete-key removal, and introduced-key writes, and restores the previous storage and primary alarm on failure without using `storage.clear`. A disabled replacement removes timer state before the primary alarm is cleared, and stop and disable operations use the same ordering. The popup derives its display from the stored timestamp, so closing the popup does not stop the timer. Only a matching enabled timer alarm completes a timer: the background optionally creates a browser notification, sends `TIMER_COMPLETE` to extension listeners and supported-site tabs, then transitions from work to break or clears the completed break. Content scripts show the corresponding local toast and update blocking state from storage. When either timer field changes, content scripts re-read `ft_timer_end` and `ft_timer_type` together before updating `CONFIG.timer` or dispatching the settings-change event.
+The popup starts and stops timers by sending runtime messages to the background context. A failed popup stop does not show a false stopped state; it re-reads the durable timer end and type and repaints an active timer when one remains. If that recovery read fails, it leaves the current active display unchanged. Popup break start waits for a successful response and rereads durable timer state after failure; dismiss waits for a successful response and rereads the durable ended-session marker after failure. `dismissEndedPrompt` returns a structured failure when marker removal fails. Options import and Clear All Data use the `replaceSettings` message; the background accepts it only from a sender whose runtime ID matches `chrome.runtime.id` and whose URL starts with the `chrome.runtime.getURL("")` origin, including Firefox `moz-extension://` pages. Import validation requires `ft_timer_end` and `ft_timer_type` together, with `work` or `break` as the timer type. Replacement stages existing-key writes, obsolete-key removal, and introduced-key writes, and restores the previous storage and primary alarm on failure without using `storage.clear`. A disabled replacement removes timer state before the primary alarm is cleared, and stop and disable operations use the same ordering. The popup derives its display from the stored timestamp, so closing the popup does not stop the timer. Only a matching enabled timer alarm completes a timer: the background optionally creates a browser notification, sends `TIMER_COMPLETE` to extension listeners and supported-site tabs, then transitions from work to break or clears the completed break. Content scripts show the corresponding local toast and update blocking state from storage. Content scripts keep one copy of storage, apply each change to it, and rebuild their configuration from the whole copy, so the timer end and type always come from the same state. Changes that arrive before the first read finishes are applied after it.
 
 ## Privacy Boundary
 

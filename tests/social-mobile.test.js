@@ -2,13 +2,9 @@
 // Facebook, Instagram and TikTok mobile layouts (what Firefox for Android gets), run in real
 // Chromium against reduced structures. Extension APIs and the network are isolated.
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const { chromium } = require("playwright");
+const { addContentScripts, addExtension, openContentPage } = require("./content-page");
 
-const root = path.resolve(__dirname, "..");
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const catalog = JSON.parse(read("_locales/en/messages.json"));
 let checks = 0;
 
 // Labels are Arabic on purpose: the Facebook rules must not read them.
@@ -39,51 +35,15 @@ async function main() {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const site of [
-      { name: "Facebook", url: "https://m.facebook.com/", body: FACEBOOK, script: "content-fb.js", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories" },
-      { name: "Instagram", url: "https://www.instagram.com/", body: INSTAGRAM, script: "content-ig.js", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories" },
-      { name: "Instagram desktop", url: "https://www.instagram.com/", body: INSTAGRAM_WIDE, script: "content-ig.js", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories", sideways: true },
-      { name: "Facebook desktop", url: "https://www.facebook.com/", body: FACEBOOK_WIDE, script: "content-fb.js", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories", sideways: true },
+      { name: "Facebook", url: "https://m.facebook.com/", body: FACEBOOK, platform: "fb", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories" },
+      { name: "Instagram", url: "https://www.instagram.com/", body: INSTAGRAM, platform: "ig", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories" },
+      { name: "Instagram desktop", url: "https://www.instagram.com/", body: INSTAGRAM_WIDE, platform: "ig", overlay: "ft-ig-stories-overlay", stories: "hide_ig_stories", sideways: true },
+      { name: "Facebook desktop", url: "https://www.facebook.com/", body: FACEBOOK_WIDE, platform: "fb", overlay: "ft-fb-stories-overlay", stories: "hide_fb_stories", sideways: true },
     ]) {
-      const settings = {};
-      const context = await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true });
-      const page = await context.newPage();
-      const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      await page.route("**/*", (route) => (route.request().isNavigationRequest()
-        ? route.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><body>${site.body}</body>` })
-        : route.abort()));
-      await page.addInitScript(({ settings, catalog }) => {
-        const listeners = [];
-        const data = { ...settings };
-        window.chrome = {
-          runtime: {
-            id: "fixture-extension",
-            getURL: (value) => "chrome-extension://fixture-extension/" + value,
-            sendMessage: (_message, callback) => callback?.({}),
-            onMessage: { addListener() {} },
-          },
-          i18n: { getMessage: (key) => catalog[key]?.message || "" },
-          storage: {
-            onChanged: { addListener: (listener) => listeners.push(listener) },
-            local: {
-              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
-                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
-              ))),
-              set: (values, callback) => { Object.assign(data, values); callback?.(); },
-              remove: (key, callback) => { delete data[key]; callback?.(); },
-            },
-          },
-        };
-        window.changeSettings = (values) => {
-          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
-          Object.assign(data, values);
-          listeners.forEach((listener) => listener(changes, "local"));
-        };
-      }, { settings, catalog });
-      await page.goto(site.url);
-      await page.addStyleTag({ content: read("content.css") });
-      for (const name of ["i18n.js", "content-common.js", site.script]) await page.addScriptTag({ content: read(name) });
-      await page.waitForFunction(() => window.__ftSettingsReady);
+      const { page, change, errors, context } = await openContentPage(browser, {
+        platform: site.platform, url: site.url, html: `<body>${site.body}</body>`, settle: 1200,
+        viewport: { viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true },
+      });
       await page.waitForTimeout(3600);
       const state = () => page.evaluate((overlay) => {
         const shelf = document.getElementById("shelf").getBoundingClientRect();
@@ -98,7 +58,6 @@ async function main() {
         };
       }, site.overlay);
       const check = (actual, expected, label) => { assert.deepEqual(actual, expected, site.name + ": " + label); checks++; };
-      const change = async (values) => { await page.evaluate((v) => window.changeSettings(v), values); await page.waitForTimeout(1200); };
       const fb = site.name === "Facebook";
       const base = { covered: true, onTop: true, reels: fb ? true : null, feed: fb ? false : null, groups: fb ? false : null, reelShelf: fb ? true : null, reelPost: fb ? false : null, groupShelf: fb ? false : null, post: false };
       check(await state(), base, "default settings");
@@ -128,42 +87,15 @@ async function main() {
       ["/reel/abc/", "/"], ["/reels/abc/", "/"], ["/fixture/reel/abc/", "/"],
       ["/fixture/p/abc/", "/fixture/p/abc/"], ["/fixture/reels/", "/fixture/reels/"], ["/reel/", "/"], ["/fixture/", "/fixture/"],
     ]) {
-      const settings = {};
       const context = await browser.newContext({ viewport: { width: 360, height: 760 } });
       const page = await context.newPage();
       await page.route("**/*", (route) => (route.request().isNavigationRequest()
         ? route.fulfill({ contentType: "text/html; charset=utf-8", body: "<!doctype html><body><p>Instagram</p></body>" })
         : route.abort()));
-      await page.addInitScript(({ settings, catalog }) => {
-        const listeners = [];
-        const data = { ...settings };
-        window.chrome = {
-          runtime: {
-            id: "fixture-extension",
-            getURL: (value) => "chrome-extension://fixture-extension/" + value,
-            sendMessage: (_message, callback) => callback?.({}),
-            onMessage: { addListener() {} },
-          },
-          i18n: { getMessage: (key) => catalog[key]?.message || "" },
-          storage: {
-            onChanged: { addListener: (listener) => listeners.push(listener) },
-            local: {
-              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
-                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
-              ))),
-              set: (values, callback) => { Object.assign(data, values); callback?.(); },
-              remove: (key, callback) => { delete data[key]; callback?.(); },
-            },
-          },
-        };
-        window.changeSettings = (values) => {
-          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
-          Object.assign(data, values);
-          listeners.forEach((listener) => listener(changes, "local"));
-        };
-      }, { settings, catalog });
+      await addExtension(page);
       await page.goto("https://www.instagram.com" + start);
-      for (const name of ["i18n.js", "content-common.js", "content-ig.js"]) await page.addScriptTag({ content: read(name) }).catch(() => {});
+      // The page can leave before the last script is in.
+      await addContentScripts(page, "ig").catch(() => {});
       await page.waitForTimeout(900);
       assert.equal(new URL(page.url()).pathname, expected, "Instagram " + start);
       checks++;
@@ -181,46 +113,18 @@ async function main() {
       ["desktop Go Back", DESKTOP, "/about", 0, "/messages"],
       ["desktop messages", DESKTOP, null, 1, "/messages"],
     ]) {
-      const settings = {};
       const context = await browser.newContext({ viewport: { width: 360, height: 760 }, userAgent });
       const page = await context.newPage();
       await page.route("**/*", (route) => (route.request().isNavigationRequest()
         ? route.fulfill({ contentType: "text/html; charset=utf-8", body: "<!doctype html><body><p>TikTok</p></body>" })
         : route.abort()));
-      await page.addInitScript(({ settings, catalog }) => {
-        const listeners = [];
-        const data = { ...settings };
-        window.chrome = {
-          runtime: {
-            id: "fixture-extension",
-            getURL: (value) => "chrome-extension://fixture-extension/" + value,
-            sendMessage: (_message, callback) => callback?.({}),
-            onMessage: { addListener() {} },
-          },
-          i18n: { getMessage: (key) => catalog[key]?.message || "" },
-          storage: {
-            onChanged: { addListener: (listener) => listeners.push(listener) },
-            local: {
-              get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries(
-                (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys]).filter((key) => key in data).map((key) => [key, data[key]]),
-              ))),
-              set: (values, callback) => { Object.assign(data, values); callback?.(); },
-              remove: (key, callback) => { delete data[key]; callback?.(); },
-            },
-          },
-        };
-        window.changeSettings = (values) => {
-          const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
-          Object.assign(data, values);
-          listeners.forEach((listener) => listener(changes, "local"));
-        };
-      }, { settings, catalog });
+      await addExtension(page);
       if (start) await page.goto("https://www.tiktok.com" + start);
       // A tab opened straight onto TikTok has nothing to go back to.
       else await page.addInitScript(() => { History.prototype.back = () => {}; });
       await page.goto("https://www.tiktok.com/");
       const onBlocked = async () => {
-        for (const name of ["i18n.js", "content-common.js", "content-tt.js"]) await page.addScriptTag({ content: read(name) });
+        await addContentScripts(page, "tt");
         await page.waitForSelector(".focus-tube-warning button");
       };
       await onBlocked();

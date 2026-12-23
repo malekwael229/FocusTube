@@ -30,23 +30,6 @@ const LinkedIn = {
       }
     });
     window.addEventListener("popstate", () => this.runChecks());
-    chrome.storage.onChanged.addListener((changes) => {
-      if (
-        changes.platformSettings ||
-        changes.focusMode ||
-        changes.ft_timer_end ||
-        changes.ft_timer_type ||
-        changes.hide_li_feed ||
-        changes.hide_li_addfeed ||
-        changes.hide_li_suggested ||
-        changes.hide_li_activity ||
-        changes.popup_visible_li ||
-        changes.restrictHiddenPlatforms ||
-        changes.visualHideHiddenPlatforms
-      ) {
-        this.runChecks();
-      }
-    });
     FTEvents.addEventListener("ft-settings-changed", () => this.runChecks());
     this.runChecks();
   },
@@ -164,7 +147,7 @@ const LinkedIn = {
       });
       return;
     }
-    const feedAllowed = Utils.isSessionAllowed("li") && !FocusState.isWork;
+    const feedAllowed = Utils.isSessionAllowed("li");
     if (!this.isFeedPage()) {
       LIFeed.disable();
       action = "remove";
@@ -191,9 +174,9 @@ const LinkedIn = {
       this.removeFeedOverlay();
     }
     if (allowVisual && CONFIG.visualHiding.liAddFeed) {
-      this.showSidebarOverlays(FocusState.isWork);
+      this.showSidebarOverlay(FocusState.isWork);
     } else {
-      this.removeSidebarOverlays();
+      this.removeSidebarOverlay();
     }
     LIFeed.sync();
     Utils.debugLog("li", {
@@ -221,19 +204,13 @@ const LinkedIn = {
     );
   },
   isFeedPage: function () {
-    return LIFeed.isFeedPath(window.location.pathname);
+    return LinkedInPost.isFeedPath(window.location.pathname);
   },
   showFeedOverlay: function (isForced) {
     const mode = isForced ? "strict" : CONFIG.platformSettings.li;
     if (mode === "allow") return;
-    const existing = document.getElementById(this.feedOverlayId);
-    if (existing) {
-      const existingMode =
-        existing.dataset.ftMode ||
-        (existing.querySelector("button") ? "warn" : "strict");
-      if (existingMode === mode) return;
-      this.removeOverlayAndRestore(existing);
-    }
+    const cover = Covers.get(this.feedOverlayId);
+    if (cover && cover.hasButton === (mode === "warn")) return;
     const feedColumn =
       document.querySelector('[data-testid="mainFeed"]') ||
       document.querySelector("main.scaffold-layout__main") ||
@@ -241,22 +218,24 @@ const LinkedIn = {
       document.querySelector("#main-content") ||
       null;
     if (!feedColumn) return;
-    Utils.setInlineStyle(feedColumn, "position", "relative");
-    Utils.setInlineStyle(feedColumn, "overflow", "clip");
-    Utils.setInlineStyle(feedColumn, "max-height", "400px");
-    feedColumn.dataset.ftHidden = "true";
-    const overlay = this.createOverlayElement(
-      this.feedOverlayId,
-      ftMessage("feedHidden"),
-      mode === "warn",
-    );
-    overlay.dataset.ftMode = mode;
-    feedColumn.appendChild(overlay);
+    Covers.show({
+      id: this.feedOverlayId, over: feedColumn, look: "ft-linkedin-overlay",
+      title: coverTitle("h3", ftMessage("feedHidden")),
+      styles: { "max-height": "400px" },
+      button: mode === "warn" && {
+        className: "ft-linkedin-overlay-btn",
+        text: ftMessage("viewAnyway"),
+        onClick: () => {
+          Utils.setAllowWindow("li");
+          this.removeFeedOverlay();
+        },
+      },
+    });
     // A video that was already playing would keep playing, with sound, under the cover.
-    LIFeed.hushMedia(feedColumn);
+    Utils.hushMedia(feedColumn);
     if (!this.playHandler) {
       this.playHandler = (event) => {
-        const hiddenFeed = document.getElementById(this.feedOverlayId)?.parentElement;
+        const hiddenFeed = Covers.get(this.feedOverlayId)?.over;
         if (hiddenFeed?.contains(event.target)) event.target.pause();
       };
       document.addEventListener("play", this.playHandler, true);
@@ -331,136 +310,58 @@ const LinkedIn = {
     }
     return null;
   },
-  showSidebarOverlays: function (isForced) {
+  showSidebarOverlay: function (isForced) {
     const mode = isForced ? "strict" : CONFIG.platformSettings.li;
     if (mode === "allow") return;
-    const allowDismiss = mode === "warn";
-    if (CONFIG.visualHiding.liAddFeed) {
-      const existing = document.getElementById(this.addFeedOverlayId);
-      if (
-        existing &&
-        (existing.dataset.ftDismiss === "true") !== allowDismiss
-      ) {
-        this.removeOverlayAndRestore(existing);
-      }
-      const now = Date.now();
-      const sinceSearch = now - (this.lastSidebarSearch || 0);
-      if (!document.getElementById(this.addFeedOverlayId) && sinceSearch < 1000) {
-        // Throttled: look once more after the window so a late card still gets hidden.
-        if (!this.sidebarRetry) {
-          this.sidebarRetry = setTimeout(() => {
-            this.sidebarRetry = null;
-            this.runChecks();
-          }, 1000 - sinceSearch);
-        }
-      } else if (!document.getElementById(this.addFeedOverlayId)) {
-        this.lastSidebarSearch = now;
-        const addFeedCard = this.findSidebarCard("Add to your feed");
-        if (addFeedCard && !addFeedCard.dataset.ftDismissed) {
-          Utils.setInlineStyle(addFeedCard, "position", "relative");
-          Utils.setInlineStyle(addFeedCard, "overflow", "clip");
-          const overlay = this.createSmallOverlay(
-            this.addFeedOverlayId,
-            ftMessage("hidden"),
-            allowDismiss,
-            addFeedCard,
-          );
-          addFeedCard.appendChild(overlay);
-        }
-      }
-    } else {
-      const existing = document.getElementById(this.addFeedOverlayId);
-      if (existing) this.removeOverlayAndRestore(existing);
+    const canView = mode === "warn";
+    const cover = Covers.get(this.addFeedOverlayId);
+    if (cover && cover.hasButton === canView) return;
+    this.removeSidebarOverlay();
+    const sinceSearch = Date.now() - (this.lastSidebarSearch || 0);
+    if (!cover && sinceSearch < 1000) {
+      // Throttled: look once more after the window so a late card still gets hidden.
+      this.sidebarRetry ??= setTimeout(() => {
+        this.sidebarRetry = null;
+        this.runChecks();
+      }, 1000 - sinceSearch);
+      return;
     }
+    this.lastSidebarSearch = Date.now();
+    const card = this.findSidebarCard("Add to your feed");
+    // Opening the card with View holds until the mode or a work timer is strict.
+    if (!card || (canView && card.dataset.ftDismissed)) return;
+    Covers.show({
+      id: this.addFeedOverlayId, over: card, look: "ft-stories-overlay",
+      title: coverTitle("span", ftMessage("hidden")),
+      button: canView && {
+        className: "ft-linkedin-overlay-btn ft-linkedin-overlay-btn-small",
+        text: ftMessage("view"),
+        onClick: () => {
+          card.dataset.ftDismissed = "true";
+          this.removeSidebarOverlay();
+        },
+      },
+    });
   },
-  removeSidebarOverlays: function () {
-    const addFeed = document.getElementById(this.addFeedOverlayId);
-    if (addFeed) this.removeOverlayAndRestore(addFeed);
+  removeSidebarOverlay: function () {
+    Covers.remove(this.addFeedOverlayId);
   },
   clearDismissalFlags: function () {
     document.querySelectorAll("[data-ft-dismissed]").forEach((el) => {
       delete el.dataset.ftDismissed;
     });
   },
-  createSmallOverlay: function (id, title, showDismiss, parentCard) {
-    const overlay = document.createElement("div");
-    overlay.id = id;
-    overlay.className = "ft-stories-overlay";
-    localizeOwnedRoot(overlay);
-    overlay.dataset.ftDismiss = showDismiss ? "true" : "false";
-    if (CONFIG.isDarkMode) overlay.classList.add("dark");
-    const icon = Utils.createBadge("ft-stories-overlay-icon");
-    const text = document.createElement("span");
-    text.textContent = title;
-    overlay.appendChild(icon);
-    overlay.appendChild(text);
-    if (showDismiss) {
-      const btn = document.createElement("button");
-      btn.className = "ft-linkedin-overlay-btn";
-      btn.textContent = ftMessage("view");
-      btn.style.cssText =
-        "margin-top: 8px; padding: 6px 16px; font-size: 12px; position: relative; z-index: 10; cursor: pointer;";
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        if (parentCard) parentCard.dataset.ftDismissed = "true";
-        overlay.remove();
-      });
-      overlay.appendChild(btn);
-    }
-    return overlay;
-  },
-  createOverlayElement: function (id, title, showDismiss) {
-    const overlay = document.createElement("div");
-    overlay.id = id;
-    overlay.className = "ft-linkedin-overlay";
-    localizeOwnedRoot(overlay);
-    if (CONFIG.isDarkMode) overlay.classList.add("dark");
-    const icon = Utils.createBadge("ft-linkedin-overlay-icon");
-    const h3 = document.createElement("h3");
-    h3.textContent = title;
-    overlay.appendChild(icon);
-    overlay.appendChild(h3);
-    if (showDismiss) {
-      const btn = document.createElement("button");
-      btn.className = "ft-linkedin-overlay-btn";
-      btn.textContent = ftMessage("viewAnyway");
-      btn.onclick = () => {
-        Utils.setAllowWindow("li", 5);
-        this.removeFeedOverlay();
-      };
-      overlay.appendChild(btn);
-    }
-    return overlay;
-  },
   removeFeedOverlay: function () {
-    const overlay = document.getElementById(this.feedOverlayId);
-    if (overlay) {
-      const parent = overlay.parentElement;
-      if (parent && parent.dataset.ftHidden) {
-        Utils.restoreInlineStyles(parent);
-        delete parent.dataset.ftHidden;
-      }
-      overlay.remove();
-    }
-  },
-  removeOverlayAndRestore: function (overlay) {
-    if (!overlay) return;
-    const parent = overlay.parentElement;
-    overlay.remove();
-    if (parent) Utils.restoreInlineStyles(parent);
+    Covers.remove(this.feedOverlayId);
   },
   removeAllOverlays: function () {
     this.removeFeedOverlay();
-    this.removeSidebarOverlays();
+    this.removeSidebarOverlay();
     UI.remove();
   },
 };
-// Optional filter for home-feed posts. LinkedIn blanks inline styles when it re-renders, so marks are attributes or classes.
-// It reads exact English labels in the post header only. Anything it does not recognize stays visible.
-const LIFeed = {
-  COLLAPSED_CLASS: "ft-li-collapsed",
-  STUB_CLASS: "ft-li-stub",
+// Reads one post of the home feed. Labels are exact English text in the post header.
+const LinkedInPost = {
   // Require a matching named author control as well as a captured icon.
   CONNECT_ICONS: [
     "add-small", "connect-small", "plus-outline-small", "person-plus-outline-small",
@@ -472,245 +373,12 @@ const LIFeed = {
   // One author matches several times, so read it through identities().
   IDENTITY_MARK:
     'a[href*="/in/"] [aria-label], a[href*="/company/"] [aria-label]',
-  MIN_COLLAPSED_HEIGHT: 260,
-  MAX_COLLAPSE_PER_TICK: 8,
-  MAX_STUB_REPAIRS: 3,
-  TICK_INTERVAL_MS: 100,
   PROMOTED_LABELS: ["promoted", "sponsored"],
-
-  observer: null,
-  root: null,
-  collapsed: new Set(),
-  touched: new Set(),
-  scheduled: false,
-  trailingTimer: null,
-  frame: null,
-  dirtyPosts: new Set(),
-  scanNeeded: true,
-  settingsKey: null,
-  onPlay: null,
-  lastTick: 0,
-  lastPath: null,
-  lastRevealAllowed: null,
-  active: false,
-
   norm: function (text) {
     return (text || "").replace(/\s+/g, " ").trim();
   },
   isFeedPath: function (path) {
     return path === "/" || path === "/feed" || path === "/feed/";
-  },
-  revealAllowed: function () {
-    if (FocusState.isWork) return false;
-    return CONFIG.platformSettings.li !== "strict";
-  },
-  shouldRun: function () {
-    return (
-      Utils.isExtensionEnabled() &&
-      this.isFeedPath(window.location.pathname) &&
-      FocusState.shouldBlock &&
-      !FocusState.isBreak &&
-      (CONFIG.visualHiding.liSuggested || CONFIG.visualHiding.liActivity) &&
-      !document.getElementById(LinkedIn.feedOverlayId) &&
-      Utils.shouldApplyVisualHiding("li")
-    );
-  },
-  sync: function () {
-    const path = window.location.pathname;
-    if (path !== this.lastPath) {
-      this.disable();
-      this.lastPath = path;
-    }
-    if (!this.shouldRun()) {
-      this.disable();
-      return;
-    }
-    const settings = [CONFIG.visualHiding.liSuggested,
-      CONFIG.visualHiding.liActivity, this.revealAllowed(), CONFIG.isDarkMode].join("|");
-    if (!this.active || settings !== this.settingsKey) {
-      if (this.active) this.collapsed.forEach((post) => this.renderStub(post, post.dataset.ftLiClass));
-      this.settingsKey = settings;
-      this.scanNeeded = true;
-      this.enable();
-    } else {
-      this.ensureObserver();
-    }
-  },
-  enable: function () {
-    this.active = true;
-    this.ensureObserver();
-    this.schedule();
-  },
-  disable: function () {
-    if (!this.active && !this.collapsed.size && !this.touched.size) return;
-    this.active = false;
-    if (this.observer) this.observer.disconnect();
-    if (this.root && this.onPlay) this.root.removeEventListener("play", this.onPlay, true);
-    this.root = null;
-    if (this.trailingTimer) {
-      clearTimeout(this.trailingTimer);
-      this.trailingTimer = null;
-    }
-    if (this.frame !== null) {
-      cancelAnimationFrame(this.frame);
-      this.frame = null;
-    }
-    this.scheduled = false;
-    this.dirtyPosts.clear();
-    this.scanNeeded = true;
-    this.settingsKey = null;
-    this.restoreAll();
-  },
-  findFeedRoot: function () {
-    return document.querySelector("main") || null;
-  },
-  ensureObserver: function () {
-    const root = this.findFeedRoot();
-    if (!root) {
-      if (this.observer) this.observer.disconnect();
-      if (this.root && this.onPlay) this.root.removeEventListener("play", this.onPlay, true);
-      this.root = null;
-      this.dirtyPosts.clear();
-      this.restoreAll();
-      return;
-    }
-    if (!this.observer) {
-      this.observer = Utils.trackObserver(
-        new MutationObserver((records) => {
-          for (const record of records) {
-            if (this.isOwnMutation(record)) continue;
-            const target = record.target.nodeType === 1
-              ? record.target : record.target.parentElement;
-            let post = target && target.closest('[role="listitem"]');
-            while (post && post.parentElement?.closest('[role="listitem"]')) {
-              post = post.parentElement.closest('[role="listitem"]');
-            }
-            if (post) this.dirtyPosts.add(post);
-            else this.scanNeeded = true;
-          }
-          if (this.dirtyPosts.size || this.scanNeeded) this.schedule();
-        }),
-      );
-    }
-    if (!Utils.observers.includes(this.observer)) Utils.trackObserver(this.observer);
-    if (this.root !== root) {
-      this.observer.disconnect();
-      if (this.root && this.onPlay) this.root.removeEventListener("play", this.onPlay, true);
-      this.restoreAll();
-      this.root = root;
-      if (!this.onPlay) this.onPlay = (event) => {
-        const post = event.target.closest && event.target.closest("." + this.COLLAPSED_CLASS);
-        if (post && this.collapsed.has(post)) this.hushMedia(post);
-      };
-      root.addEventListener("play", this.onPlay, true);
-      this.observer.observe(root, {
-        childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ["aria-label", "aria-pressed", "aria-disabled", "href", "id", "class", "componentkey", "role", "data-testid"],
-      });
-      this.scanNeeded = true;
-      this.schedule();
-    }
-  },
-  schedule: function () {
-    if (!this.active || this.scheduled) return;
-    this.scheduled = true;
-    const wait = Math.max(
-      0,
-      this.TICK_INTERVAL_MS - (Date.now() - this.lastTick),
-    );
-    const run = () => {
-      this.trailingTimer = null;
-      this.lastTick = Date.now();
-      this.frame = requestAnimationFrame(() => {
-        this.frame = null;
-        this.scheduled = false;
-        this.tick(true);
-      });
-    };
-    if (wait === 0) run();
-    else this.trailingTimer = setTimeout(run, wait);
-  },
-  posts: function () {
-    // Top-level feed items only. A reshared post nests another listitem, and
-    // judging the inner one would collapse a piece of an outer post.
-    return [...this.root.querySelectorAll('[role="listitem"]')].filter(
-      (el) => !el.parentElement || !el.parentElement.closest('[role="listitem"]'),
-    );
-  },
-  tick: function (targeted = false) {
-    if (!this.active) return;
-    if (!this.shouldRun()) {
-      this.disable();
-      return;
-    }
-    this.ensureObserver();
-    if (!this.root) return;
-    if (this.scanNeeded) this.touched.forEach((post) => {
-      if (!post.isConnected || !this.root.contains(post)) {
-        this.forget(post);
-        delete post.dataset.ftLiKey;
-        this.touched.delete(post);
-      } else if (post.getAttribute("role") !== "listitem") {
-        // LinkedIn can recycle a tracked node and remove its listitem role;
-        // stop treating the stale element as a feed post and restore it.
-        this.forget(post);
-        delete post.dataset.ftLiKey;
-        this.touched.delete(post);
-      }
-    });
-
-    const revealAllowed = this.revealAllowed();
-    if (revealAllowed !== this.lastRevealAllowed) {
-      this.lastRevealAllowed = revealAllowed;
-      this.collapsed.forEach((post) =>
-        this.renderStub(post, post.dataset.ftLiClass),
-      );
-    }
-
-    const posts = !targeted || this.scanNeeded ? this.posts() : [...this.dirtyPosts];
-    this.dirtyPosts.clear();
-    this.scanNeeded = false;
-    let collapsedThisTick = 0;
-    posts.forEach((post) => {
-      if (!post.isConnected || !this.root.contains(post)) return;
-      // Recycled identity must be checked before a reveal or repair exemption.
-      let kind = this.classify(post);
-      if (post.dataset.ftLiGiveUp === "1") {
-        if (this.collapsed.has(post)) this.restore(post);
-        return;
-      }
-      if (post.dataset.ftLiReveal === "1") {
-        if (revealAllowed) {
-          if (this.collapsed.has(post)) this.restore(post);
-          return;
-        }
-        delete post.dataset.ftLiReveal;
-      }
-      if (kind === "pending") {
-        if (this.collapsed.has(post)) this.restore(post);
-        return;
-      }
-      // The two settings control separate categories.
-      if (kind === "activity" && !CONFIG.visualHiding.liActivity) kind = "keep";
-      if ((kind === "ad" || kind === "suggested") && !CONFIG.visualHiding.liSuggested) kind = "keep";
-      if (kind === "keep") {
-        if (this.collapsed.has(post)) this.restore(post);
-        return;
-      }
-      if (this.collapsed.has(post)) {
-        this.repairStub(post, kind);
-        this.hushMedia(post);
-        return;
-      }
-      if (collapsedThisTick >= this.MAX_COLLAPSE_PER_TICK) {
-        this.dirtyPosts.add(post);
-        return;
-      }
-      this.collapse(post, kind);
-      collapsedThisTick += 1;
-    });
-
-    if (this.dirtyPosts.size) this.schedule();
   },
   identities: function (post) {
     // One entry per person named in this post's headers, so a second entry means a nested repost.
@@ -809,23 +477,6 @@ const LIFeed = {
       return null;
     }
   },
-  isOwnMutation: function (record) {
-    const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-    if (target && target.closest("." + this.STUB_CLASS)) return true;
-    return record.type === "childList" && !record.removedNodes.length &&
-      record.addedNodes.length > 0 && [...record.addedNodes].every((node) =>
-        node.nodeType === 1 && node.classList.contains(this.STUB_CLASS));
-  },
-  hushMedia: function (post) {
-    // display:none does not stop playback, so a hidden video would keep playing its audio.
-    post.querySelectorAll("video, audio").forEach((media) => {
-      try {
-        if (!media.paused) media.pause();
-      } catch (e) {
-        // A media element being torn down is not worth throwing a tick over.
-      }
-    });
-  },
   headerLabels: function (post) {
     // Header text only, so a caption or a reshared post cannot mark this post as promoted.
     const boundary = this.headerBoundary(post);
@@ -837,7 +488,7 @@ const LIFeed = {
     while ((node = walker.nextNode())) {
       if (!this.inHeader(boundary, node)) break;
       if (!(identity.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-      if (node.parentElement.closest("a, button, ." + this.STUB_CLASS)) continue;
+      if (node.parentElement.closest("a, button, .ft-li-stub")) continue;
       const text = this.norm(node.nodeValue).toLowerCase();
       if (text && text.length <= 40) labels.push(text);
     }
@@ -874,7 +525,7 @@ const LIFeed = {
     }
     return null;
   },
-  postKey: function (post) {
+  key: function (post) {
     // LinkedIn recycles feed nodes, so a verdict belongs to the post, not the element.
     // Only the opening of the body counts, so "see more" does not undo a reveal.
     const own = post.getAttribute("componentkey") || "";
@@ -883,147 +534,40 @@ const LIFeed = {
     const body = post.querySelector(this.BODY_MARK);
     return own + "|" + href + "|" + (body ? this.norm(body.textContent).slice(0, 60) : "");
   },
-  forget: function (post) {
-    // Everything decided about the post this element used to hold.
-    delete post.dataset.ftLiClass;
-    delete post.dataset.ftLiReveal;
-    delete post.dataset.ftLiGiveUp;
-    delete post.dataset.ftLiStubs;
-    if (this.collapsed.has(post)) this.restore(post);
-  },
-  classify: function (post) {
-    this.touched.add(post);
-    const key = this.postKey(post);
-    if (post.dataset.ftLiKey && post.dataset.ftLiKey !== key) this.forget(post);
-    post.dataset.ftLiKey = key;
-    const previous = post.dataset.ftLiClass;
-    const verdict = (kind) => {
-      if (previous && previous !== kind) {
-        delete post.dataset.ftLiReveal;
-        delete post.dataset.ftLiGiveUp;
-        delete post.dataset.ftLiStubs;
-      }
-      post.dataset.ftLiClass = kind;
-      return kind;
-    };
-    const rendered = this.isRendered(post);
-    const labels = this.headerLabels(post);
-    if (
-      labels.some((text) =>
-        this.PROMOTED_LABELS.includes(text),
-      )
-    ) {
-      return verdict("ad");
-    }
+  kind: function (post) {
+    if (this.headerLabels(post).some((text) => this.PROMOTED_LABELS.includes(text))) return "ad";
+    // Nothing else is judged until the post has painted.
+    if (!this.isRendered(post)) return "pending";
     const identity = this.identities(post)[0];
     const connected = identity && /(?:^|\s|•)1st(?:\s|$)/i.test(this.norm(identity.getAttribute("aria-label")));
     const boundary = this.headerBoundary(post);
     const following = boundary && [...post.querySelectorAll("button, a")].some((control) =>
       this.inHeader(boundary, control) && /^(?:Following|Unfollow)(?:\s|$)/i.test(this.norm(control.getAttribute("aria-label"))));
-    if (rendered && !connected && !following && this.followButton(post)) {
-      // Which kind gets hidden is decided in tick(), so changing the setting leaves no stale verdict.
-      const kind = this.surfacedByPerson(post) ? "activity" : "suggested";
-      return verdict(kind);
-    }
-    // Fail open: nothing is judged until the post has actually painted.
-    if (rendered) {
-      return verdict("keep");
-    }
-    if (previous) this.forget(post);
-    return "pending";
-  },
-  measureHeight: function (post) {
-    const height = Math.round(post.getBoundingClientRect().height);
-    return Math.max(height, this.MIN_COLLAPSED_HEIGHT);
-  },
-  collapse: function (post, kind) {
-    post.dataset.ftLiHeight = String(this.measureHeight(post));
-    post.classList.add(this.COLLAPSED_CLASS);
-    this.collapsed.add(post);
-    this.hushMedia(post);
-    this.renderStub(post, kind);
-  },
-  restore: function (post) {
-    if (!post) return;
-    post.classList.remove(this.COLLAPSED_CLASS);
-    delete post.dataset.ftLiHeight;
-    post
-      .querySelectorAll(":scope > ." + this.STUB_CLASS)
-      .forEach((el) => el.remove());
-    this.collapsed.delete(post);
-  },
-  restoreAll: function () {
-    [...this.collapsed].forEach((post) => this.restore(post));
-    this.collapsed.clear();
-    this.lastRevealAllowed = null;
-    this.touched.forEach((post) => {
-      delete post.dataset.ftLiClass;
-      delete post.dataset.ftLiKey;
-      delete post.dataset.ftLiReveal;
-      delete post.dataset.ftLiGiveUp;
-      delete post.dataset.ftLiStubs;
-    });
-    this.touched.clear();
-  },
-  repairStub: function (post, kind) {
-    if (!post.classList.contains(this.COLLAPSED_CLASS)) post.classList.add(this.COLLAPSED_CLASS);
-    if (post.querySelector(":scope > ." + this.STUB_CLASS)) return;
-    const attempts = parseInt(post.dataset.ftLiStubs || "0", 10);
-    if (attempts >= this.MAX_STUB_REPAIRS) {
-      post.dataset.ftLiGiveUp = "1";
-      this.restore(post);
-      return;
-    }
-    this.renderStub(post, kind);
-  },
-  renderStub: function (post, kind) {
-    let stub = post.querySelector(":scope > ." + this.STUB_CLASS);
-    if (!stub) {
-      stub = document.createElement("div");
-      stub.className = this.STUB_CLASS;
-      localizeOwnedRoot(stub);
-      if (CONFIG.isDarkMode) stub.classList.add("dark");
-      post.appendChild(stub);
-      post.dataset.ftLiStubs = String(
-        parseInt(post.dataset.ftLiStubs || "0", 10) + 1,
-      );
-    }
-    stub.classList.toggle("dark", !!CONFIG.isDarkMode);
-    while (stub.firstChild) stub.removeChild(stub.firstChild);
-    const height = parseInt(post.dataset.ftLiHeight || "0", 10);
-    if (height > 0) {
-      stub.style.setProperty("height", height + "px", "important");
-    }
-
-    stub.appendChild(Utils.createBadge("ft-li-stub-icon"));
-    const title = document.createElement("h3");
-    title.textContent = ftMessage("hidden");
-    stub.appendChild(title);
-
-    if (this.revealAllowed()) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "ft-li-stub-btn";
-      button.textContent = ftMessage("viewAnyway");
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        post.dataset.ftLiReveal = "1";
-        this.restore(post);
-      });
-      stub.appendChild(button);
-    }
+    if (connected || following || !this.followButton(post)) return "keep";
+    return this.surfacedByPerson(post) ? "activity" : "suggested";
   },
 };
-if (Site.isLI()) {
-  if (window.__ftSettingsReady) LinkedIn.init();
-  else FTEvents.addEventListener("ft-settings-ready", () => LinkedIn.init());
-  Utils.registerLifecycle({
-    onDisable: () => LinkedIn.disable(),
-    onEnable: () => {
-      if (!Utils.isExtensionEnabled()) return;
-      if (!LinkedIn.initialized) LinkedIn.init();
-      else LinkedIn.enable();
-    },
-  });
-}
+const LIFeed = createPostFilter({
+  site: "li",
+  postSelector: '[role="listitem"]',
+  watch: ["aria-label", "aria-pressed", "aria-disabled", "href", "id", "class", "componentkey", "role", "data-testid"],
+  // LinkedIn can turn a post element into something else by changing its role.
+  rescanOnAnyChange: true,
+  root: () => document.querySelector("main"),
+  isFeedPath: (path) => LinkedInPost.isFeedPath(path),
+  wanted: () =>
+    (CONFIG.visualHiding.liSuggested || CONFIG.visualHiding.liActivity) &&
+    !Covers.get(LinkedIn.feedOverlayId),
+  key: (post) => LinkedInPost.key(post),
+  kind: (post) => LinkedInPost.kind(post),
+  hides: (kind) => (kind === "activity" ? CONFIG.visualHiding.liActivity : CONFIG.visualHiding.liSuggested),
+  settings: () => [CONFIG.visualHiding.liSuggested, CONFIG.visualHiding.liActivity],
+  height: (post) => Math.max(260, Math.round(post.getBoundingClientRect().height)),
+  fill: (stub, viewButton) => {
+    const title = document.createElement("h3");
+    title.textContent = ftMessage("hidden");
+    stub.append(Utils.createBadge("ft-li-stub-icon"), title);
+    if (viewButton) stub.appendChild(viewButton);
+  },
+});
+runSite(Site.isLI(), LinkedIn);

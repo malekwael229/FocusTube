@@ -1,10 +1,9 @@
 (function () {
   "use strict";
 
-  const { ids, get, granted } = globalThis.FT_PLATFORMS;
+  const { ids, get, granted, contentScripts } = globalThis.FT_PLATFORMS;
   const SCRIPT_PREFIX = "focustube-";
   const CSS_FILES = ["content.css"];
-  const scriptFiles = (id) => ["i18n.js", "content-common.js", `content-${id}.js`];
 
   function call(api, method, ...args) {
     return new Promise((resolve, reject) => {
@@ -41,7 +40,7 @@
         matches: origins,
         ...(excludeMatches ? { excludeMatches } : {}),
         css: CSS_FILES,
-        js: scriptFiles(id),
+        js: contentScripts(id),
         runAt: "document_start",
       };
     }));
@@ -68,7 +67,7 @@
         const target = { tabId: tab.id };
         try {
           await call(chrome.scripting, "insertCSS", { target, files: CSS_FILES });
-          await call(chrome.scripting, "executeScript", { target, files: scriptFiles(id) });
+          await call(chrome.scripting, "executeScript", { target, files: contentScripts(id) });
         } catch (_error) {
           // Discarded and error pages cannot take scripts; they load normally on the next visit.
         }

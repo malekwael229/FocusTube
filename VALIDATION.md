@@ -13,8 +13,8 @@ Last security-tooling review: December 23, 2026. Earlier browser-validation evid
 - Release packages are built from an allowlist and checked for reproducibility.
 - Extension pages use a self-only CSP and do not load remote code.
 - Runtime permissions are limited to storage, alarms, notifications, scripting, and the supported sites a user chooses.
-- Reddit host access (`reddit.com` and `www.reddit.com`) was optional from 2.5.1 through 2.6.0 and required in 2.6.1. The unreleased build makes all six sites optional and uses `scripting` to load scripts only on granted sites.
-- On December 23, 2026, an update from 2.6.1 to the unreleased build was simulated in desktop Firefox 156 and Playwright Chromium. Both kept access to all six sites. Not checked: an update delivered by a store, Edge, Firefox for Android, and Chromium's real permission prompt.
+- Reddit host access (`reddit.com` and `www.reddit.com`) was optional from 2.5.1 through 2.6.0 and required in 2.6.1. 2.7.0 makes all six sites optional and uses `scripting` to load scripts only on granted sites.
+- On December 23, 2026, an update from 2.6.1 to 2.7.0 was simulated in desktop Firefox 156 and Playwright Chromium. Both kept access to all six sites. The Chromium run replaced the real 2.6.1 files with 2.7.0 and also kept every setting and kept blocking. Not checked: an update delivered by a store, Edge, Firefox for Android, and Chromium's real permission prompt.
 - The full Windows Node 24 gate and Linux package-reproducibility check pass; CI runs the full suite on Node 22.
 - Fixture checks and manual/live checks are recorded separately: fixtures establish deterministic behavior, while manual reports are limited observations and do not establish a complete browser matrix.
 - The 2.4.0 localization work packages eight browser-native catalogs with English as the default. It adds no permissions, CSP allowances, network endpoints, or runtime dependencies, and it leaves storage keys and runtime message identities unchanged.

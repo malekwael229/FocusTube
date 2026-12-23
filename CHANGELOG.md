@@ -4,6 +4,8 @@ All notable project-facing changes are documented here.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-23
+
 - New installs start by asking which sites to block on. FocusTube asks the browser for access to those sites only, and the popup and options page show only them. Use **Change sites** in the options page to add or remove one.
 - Updating keeps the sites you already have.
 - Access to all six sites is now optional, including Reddit. This brings back the `scripting` permission, which loads FocusTube on the sites you chose. It shows no install warning.
@@ -17,6 +19,11 @@ All notable project-facing changes are documented here.
 - Stopping the timer and starting it again right away no longer hides the countdown.
 - Changing the mode on several sites very quickly now saves every change.
 - An open popup now follows **Hide UI distractions** when it is changed somewhere else.
+- Starting a focus timer now covers a Facebook Reel or LinkedIn card you had already opened with **Watch Anyway** or **View**.
+- Covers on Instagram, Facebook and LinkedIn change with the light or dark theme while they are showing.
+- While FocusTube is off, the popup's controls can no longer be used with the keyboard. Before, a timer could be started that blocked nothing.
+- During a focus timer, the options page shows Strict as the mode in use, like the popup. A hidden site that is not being blocked now shows as Passive.
+- Turning automatic breaks on no longer erases your **Take Break** button choice.
 - Hidden Stories on Instagram and Facebook, and the hidden LinkedIn feed, can no longer be scrolled back into view. Videos in the hidden LinkedIn feed now pause.
 - Hiding suggested and network-activity posts on LinkedIn works again after LinkedIn changed its icons, and now also covers people with a title such as "PhD" after their name.
 - After FocusTube is removed, the browser opens a page on the FocusTube website with a link to an optional feedback form hosted by Tally. The form opens only if you choose it, and its link includes your FocusTube version.

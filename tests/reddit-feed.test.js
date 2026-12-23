@@ -1,12 +1,7 @@
 #!/usr/bin/env node
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const { chromium, firefox } = require("playwright");
-
-const root = path.resolve(__dirname, "..");
-const source = (name) => fs.readFileSync(path.join(root, name), "utf8");
-const catalog = JSON.parse(source("_locales/en/messages.json"));
+const { addContentScripts, addExtension, catalog, read: source } = require("./content-page");
 
 async function main() {
   const browserType = process.argv.includes("--firefox") ? firefox : chromium;
@@ -21,42 +16,11 @@ async function main() {
       contentType: "text/html",
       body: '<!doctype html><nav><a href="/search/">Search</a></nav><main><shreddit-feed style="color:red" aria-hidden="false"><a id="post" href="/r/test/comments/abc/post/">Post</a><video id="media"></video></shreddit-feed></main>',
     }));
-    await context.addInitScript((messages) => {
-      const data = location.search.includes("fresh-hidden")
-        ? { restrictHiddenPlatforms: false, popup_visible_rd: false }
-        : { platformSettings: { yt: "warn" } };
-      const listeners = [];
-      window.statMessages = [];
-      window.chrome = {
-        runtime: {
-          id: "fixture-extension",
-          getURL: (file) => `chrome-extension://fixture-extension/${file}`,
-          sendMessage: (message, callback) => {
-            if (message.action === "incrementStat") window.statMessages.push(message);
-            callback?.({});
-          },
-          onMessage: { addListener() {} },
-        },
-        i18n: { getMessage: (key) => messages[key]?.message || "" },
-        storage: {
-          onChanged: { addListener: (listener) => listeners.push(listener) },
-          local: {
-            get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries((keys === null ? Object.keys(data) : keys).filter((key) => key in data).map((key) => [key, data[key]])))),
-            set: (values, callback) => { Object.assign(data, values); callback?.(); },
-            remove: (key) => { delete data[key]; },
-          },
-        },
-      };
-      window.changeSettings = (values) => {
-        const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
-        Object.assign(data, values);
-        listeners.forEach((listener) => listener(changes, "local"));
-      };
-    }, catalog);
+    await addExtension(context, { platformSettings: { yt: "warn" } }, {
+      "fresh-hidden": { restrictHiddenPlatforms: false, popup_visible_rd: false },
+    });
     await page.goto("https://www.reddit.com/r/test/", { waitUntil: "domcontentloaded" });
-    for (const file of ["i18n.js", "content-common.js", "content-rd.js"]) {
-      await page.addScriptTag({ content: source(file) });
-    }
+    await addContentScripts(page, "rd");
     await page.addStyleTag({ content: source("content.css") });
     const state = () => page.evaluate(() => ({
       path: location.pathname,
@@ -275,11 +239,11 @@ async function main() {
     await page.waitForFunction(() => Boolean(document.querySelector(".ft-reddit-feed-notice button")));
     checks += 2;
 
-    const priorStats = await page.evaluate(() => window.statMessages.length);
+    const priorStats = await page.evaluate(() => window.sentMessages.filter((message) => message.action === "incrementStat").length);
     await page.evaluate(() => history.pushState({}, "", "/r/other/"));
     await page.waitForFunction(() => Reddit.route?.path === "/r/other" && document.querySelector("shreddit-feed")?.style.display === "none");
     assert.equal((await state()).reveal, true, "another community requires separate reveal");
-    assert.equal(await page.evaluate(() => window.statMessages.length), priorStats + 1, "another blocked listing counts once");
+    assert.equal(await page.evaluate(() => window.sentMessages.filter((message) => message.action === "incrementStat").length), priorStats + 1, "another blocked listing counts once");
     const transition = await page.evaluate(() => {
       history.pushState({}, "", "/news/");
       Reddit.apply();
@@ -416,9 +380,7 @@ async function main() {
     const freshErrors = [];
     freshPage.on("pageerror", (error) => freshErrors.push(error.message));
     await freshPage.goto("https://www.reddit.com/r/test/?fresh-hidden=1", { waitUntil: "domcontentloaded" });
-    for (const file of ["i18n.js", "content-common.js", "content-rd.js"]) {
-      await freshPage.addScriptTag({ content: source(file) });
-    }
+    await addContentScripts(freshPage, "rd");
     await freshPage.waitForFunction(() => window.__ftSettingsReady === true);
     assert.equal(await freshPage.locator("shreddit-feed").evaluate((feed) => feed.style.display), "", "fresh hidden unrestricted Reddit remains visible");
     assert.equal(await freshPage.locator(".ft-reddit-feed-notice").count(), 0);

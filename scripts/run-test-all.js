@@ -52,6 +52,8 @@ function main() {
     run(process.execPath, ["--test", path.join("tests", "tooling-security.test.js"), path.join("tests", "property-security.test.js")]);
     run(process.execPath, ["--test", path.join("tests", "live", "report.test.js"), path.join("tests", "live", "site-checks.test.js")]);
     run(process.execPath, [path.join("tests", "background-timer.test.js")]);
+    run(process.execPath, ["--test", path.join("tests", "settings.test.js")]);
+    run(process.execPath, [path.join("tests", "session-rules.test.js")]);
     run(process.execPath, [path.join("tests", "feed-filters.test.js")]);
     run(process.execPath, [path.join("tests", "reddit-feed.test.js")]);
     run(process.execPath, [path.join("tests", "youtube-mobile.test.js")]);

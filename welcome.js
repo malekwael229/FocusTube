@@ -49,9 +49,7 @@ function createSiteRow(id) {
 function readLock() {
   return new Promise((resolve) => {
     chrome.storage.local.get(["lockSettings", "ft_enabled", "ft_timer_end"], (stored = {}) => {
-      const end = Number(stored.ft_timer_end);
-      const locked = stored.lockSettings === true && stored.ft_enabled !== false && end > Date.now();
-      resolve({ locked, end });
+      resolve({ locked: globalThis.FT_SETTINGS.isLocked(stored), end: Number(stored.ft_timer_end) });
     });
   });
 }

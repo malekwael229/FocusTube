@@ -364,10 +364,9 @@ async function runExtensionChecks(session, report, { workDir, quick = false } = 
         await options.click(`.platform-btn[data-platform="${platform}"]`);
         await waitFor(options, () => Boolean(document.querySelector("#platformDetail.active")), 5000, 100);
         await waitFor(options, () => document.querySelector(".mode-btn")?.disabled === false, 5000, 100);
-        for (const mode of ["S", "W", "P"]) {
+        for (const mode of ["strict", "warn", "allow"]) {
           await options.click(`.mode-btn[data-mode="${mode}"]`);
-          const name = { S: "strict", W: "warn", P: "allow" }[mode];
-          await waitForStorage(options, ["platformSettings"], (state) => state.platformSettings?.[platform] === name);
+          await waitForStorage(options, ["platformSettings"], (state) => state.platformSettings?.[platform] === mode);
         }
         for (const key of VISUAL_KEYS[platform]) {
           const changed = await exerciseVisualToggle(options, key);

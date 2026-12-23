@@ -38,8 +38,9 @@ function assertProperty(name, property) {
 
 function evaluateSanitizer(declarationSource) {
   const context = vm.createContext({});
+  vm.runInContext(read("settings.js"), context, { filename: "settings.js" });
   vm.runInContext(
-    `${declarationSource}\n` +
+    `const { sites: SITES, modes: MODES } = globalThis.FT_SETTINGS;\n${declarationSource}\n` +
       "globalThis.__sanitizeImportData = sanitizeImportData;\n" +
       "globalThis.__objectPrototype = Object.prototype;",
     context,
@@ -53,7 +54,7 @@ function evaluateSanitizer(declarationSource) {
 }
 
 function extractSanitizer(source = read("options.js")) {
-  const startMarker = "  const defaultSettings = {";
+  const startMarker = "  const defaultSettings = globalThis.FT_SETTINGS.defaults;";
   const endMarker = "  const customSelectParts = new WeakMap();";
   const start = source.indexOf(startMarker);
   const end = source.indexOf(endMarker, start + startMarker.length);
@@ -64,7 +65,7 @@ function extractSanitizer(source = read("options.js")) {
 
 function extractSite(source = read("content-common.js")) {
   const startMarker = "const Site = {";
-  const endMarker = "const CONFIG =";
+  const endMarker = "const ftMessage =";
   const start = source.indexOf(startMarker);
   const end = source.indexOf(endMarker, start + startMarker.length);
   assert.ok(start >= 0, `content-common.js marker missing: ${startMarker}`);

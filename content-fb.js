@@ -22,22 +22,6 @@ const Facebook = {
     document.body.classList.add("ft-platform-fb");
     this.ensureObservers();
     window.addEventListener("popstate", () => this.runChecks());
-    chrome.storage.onChanged.addListener((changes) => {
-      if (
-        changes.platformSettings ||
-        changes.focusMode ||
-        changes.ft_timer_end ||
-        changes.ft_timer_type ||
-        changes.hide_fb_stories ||
-        changes.hide_fb_reels_nav ||
-        changes.hide_fb_people_you_might_know ||
-        changes.popup_visible_fb ||
-        changes.restrictHiddenPlatforms ||
-        changes.visualHideHiddenPlatforms
-      ) {
-        this.runChecks();
-      }
-    });
     FTEvents.addEventListener("ft-settings-changed", () => this.runChecks());
     this.runChecks();
   },
@@ -134,10 +118,7 @@ const Facebook = {
       // The home-page stories overlay can survive SPA navigation into Reels.
       // Remove it before applying the Reels state so it cannot cover controls.
       this.removeStoriesOverlay();
-      if (
-        Utils.isSessionAllowed("fb", warnScope) &&
-        CONFIG.platformSettings.fb !== "strict"
-      ) {
+      if (Utils.isSessionAllowed("fb", warnScope)) {
         action = "allow";
         reason = "session allowed";
         UI.remove();
@@ -480,7 +461,7 @@ const Facebook = {
     );
   },
   showStoriesOverlay: function () {
-    if (document.getElementById(this.storiesOverlayId)) return;
+    if (Covers.get(this.storiesOverlayId)) return;
     const storiesContainer = document.querySelector('[aria-label="Stories"]');
     const storyShelf = storiesContainer
       ? storiesContainer.querySelector('[scrollable="true"]') ||
@@ -488,27 +469,13 @@ const Facebook = {
         storiesContainer
       : this.findMobileStoriesShelf();
     if (!storyShelf) return;
-    Utils.setInlineStyle(storyShelf, "position", "relative");
-    Utils.setInlineStyle(storyShelf, "overflow", "clip");
-    const overlay = document.createElement("div");
-    overlay.id = this.storiesOverlayId;
-    overlay.className = "ft-stories-overlay";
-    localizeOwnedRoot(overlay);
-    if (CONFIG.isDarkMode) overlay.classList.add("dark");
-    const icon = Utils.createBadge("ft-stories-overlay-icon");
-    const text = document.createElement("span");
-    text.textContent = ftMessage("storiesHidden");
-    overlay.appendChild(icon);
-    overlay.appendChild(text);
-    storyShelf.appendChild(overlay);
+    Covers.show({
+      id: this.storiesOverlayId, over: storyShelf, look: "ft-stories-overlay",
+      title: coverTitle("span", ftMessage("storiesHidden")),
+    });
   },
   removeStoriesOverlay: function () {
-    const overlay = document.getElementById(this.storiesOverlayId);
-    if (overlay) {
-      const parent = overlay.parentElement;
-      overlay.remove();
-      if (parent) Utils.restoreInlineStyles(parent);
-    }
+    Covers.remove(this.storiesOverlayId);
   },
   restoreHiddenNavContainers: function () {
     this.hiddenMobileTabParts.forEach((el) => {
@@ -528,15 +495,4 @@ const Facebook = {
     this.hiddenPeopleContainers.clear();
   },
 };
-if (Site.isFB()) {
-  if (window.__ftSettingsReady) Facebook.init();
-  else FTEvents.addEventListener("ft-settings-ready", () => Facebook.init());
-  Utils.registerLifecycle({
-    onDisable: () => Facebook.disable(),
-    onEnable: () => {
-      if (!Utils.isExtensionEnabled()) return;
-      if (!Facebook.initialized) Facebook.init();
-      else Facebook.enable();
-    },
-  });
-}
+runSite(Site.isFB(), Facebook);

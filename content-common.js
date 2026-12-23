@@ -11,41 +11,28 @@ const Site = {
 const ftMessage = (key, substitutions) =>
   globalThis.FT_I18N?.message(key, substitutions) || "";
 const localizeOwnedRoot = (element) => globalThis.FT_I18N?.applyDirection(element);
-const DEFAULT_PLATFORM_SETTINGS = {
-  yt: "strict", ig: "strict", tt: "strict", fb: "strict", li: "strict", rd: "strict",
-};
+const { hideOptions, isOn, bySite, timer: readTimer, siteMode } = globalThis.FT_SETTINGS;
+// The part of CONFIG that comes straight from storage.
+function storedConfig(stored) {
+  return {
+    storedEnabled: isOn(stored, "ft_enabled"),
+    isFocusMode: isOn(stored, "focusMode"),
+    isDarkMode: isOn(stored, "darkMode"),
+    platformSettings: bySite((site) => siteMode(stored, site)),
+    popupVisibility: bySite((site) => isOn(stored, `popup_visible_${site}`)),
+    visualHideHidden: isOn(stored, "visualHideHiddenPlatforms"),
+    visualHiding: Object.fromEntries(hideOptions.map(({ key, name }) => [name, isOn(stored, key)])),
+    timer: { end: stored.ft_timer_end, type: stored.ft_timer_type },
+  };
+}
 const CONFIG = {
+  ...storedConfig({}),
   extensionEnabled: true,
-  storedEnabled: true,
   siteAccess: true,
-  isFocusMode: true,
-  platformSettings: { ...DEFAULT_PLATFORM_SETTINGS },
-  isDarkMode: true,
-  timer: { end: null, type: "work" },
   session: {
     allowUntil: 0,
     platform: null,
     scope: null,
-  },
-  popupVisibility: { yt: true, ig: true, tt: true, fb: true, li: true, rd: true },
-  visualHideHidden: true,
-  restrictHidden: true,
-  visualHiding: {
-    igStories: true,
-    fbStories: true,
-    ytShortsNav: true,
-    ytShortsShelves: true,
-    ytMostRelevantShelf: true,
-    ytPlayables: true,
-    igReelsNav: true,
-    // Granular filters are opt-in; upgrades must not hide additional posts.
-    igSuggested: false,
-    fbReelsNav: true,
-    fbPeopleYouMightKnow: true,
-    liFeed: true,
-    liAddFeed: true,
-    liSuggested: false,
-    liActivity: false,
   },
 };
 // A plain object because Firefox content scripts do not call EventTarget listeners
@@ -70,52 +57,15 @@ const FTEvents = {
     return true;
   },
 };
-// The options page labels modes S/W/P. Read those letters as their stored
-// names in case an old settings file carried them into storage.
-const LEGACY_MODE_NAMES = { S: "strict", W: "warn", P: "allow" };
-function withHiddenPlatformOverrides(stored) {
-  const settings = { ...DEFAULT_PLATFORM_SETTINGS, ...stored };
-  Object.keys(settings).forEach((platform) => {
-    if (LEGACY_MODE_NAMES[settings[platform]]) settings[platform] = LEGACY_MODE_NAMES[settings[platform]];
-  });
-  if (CONFIG.restrictHidden === false) {
-    Object.keys(DEFAULT_PLATFORM_SETTINGS).forEach((platform) => {
-      if (CONFIG.popupVisibility[platform] === false) settings[platform] = "allow";
-    });
-  }
-  return settings;
-}
-function currentSitePlatform() {
-  if (Site.isYT()) return "yt";
-  if (Site.isIG()) return "ig";
-  if (Site.isTT()) return "tt";
-  if (Site.isFB()) return "fb";
-  if (Site.isRD()) return "rd";
-  return null;
-}
 const FocusState = {
   get isWork() {
-    return (
-      CONFIG.extensionEnabled !== false &&
-      CONFIG.timer.end &&
-      CONFIG.timer.end > Date.now() &&
-      CONFIG.timer.type === "work"
-    );
+    return CONFIG.extensionEnabled !== false && this.timer.isWork;
   },
   get isBreak() {
-    return (
-      CONFIG.extensionEnabled !== false &&
-      CONFIG.timer.end &&
-      CONFIG.timer.end > Date.now() &&
-      CONFIG.timer.type === "break"
-    );
+    return CONFIG.extensionEnabled !== false && this.timer.isBreak;
   },
-  get isTimerActive() {
-    return (
-      CONFIG.extensionEnabled !== false &&
-      CONFIG.timer.end &&
-      CONFIG.timer.end > Date.now()
-    );
+  get timer() {
+    return readTimer({ ft_timer_end: CONFIG.timer.end, ft_timer_type: CONFIG.timer.type });
   },
   get shouldBlock() {
     if (CONFIG.extensionEnabled === false) return false;
@@ -256,10 +206,6 @@ const Utils = {
     const ids = [
       "focus-tube-warning-overlay",
       "ft-toast",
-      "ft-ig-stories-overlay",
-      "ft-fb-stories-overlay",
-      "ft-linkedin-feed-overlay",
-      "ft-linkedin-addfeed-overlay",
     ];
     ids.forEach((id) => {
       const el = document.getElementById(id);
@@ -426,10 +372,12 @@ const Utils = {
     this.intervals.push(id);
     return id;
   },
+  // "Watch Anyway" counts only outside a work timer, which blocks everything.
   isSessionAllowed: function (platform, scope) {
     return (
       CONFIG.session.allowUntil &&
       CONFIG.session.allowUntil > Date.now() &&
+      !FocusState.isWork &&
       CONFIG.session.platform === platform &&
       (scope === undefined || CONFIG.session.scope === scope)
     );
@@ -438,13 +386,11 @@ const Utils = {
     CONFIG.session.allowUntil = 0;
     CONFIG.session.platform = null;
     CONFIG.session.scope = null;
-    if (this.isRuntimeAlive()) chrome.storage.local.remove("session");
   },
   setAllowWindow: function (platform, scope) {
     CONFIG.session.allowUntil = Number.MAX_SAFE_INTEGER;
     CONFIG.session.platform = platform;
     CONFIG.session.scope = scope || null;
-    if (this.isRuntimeAlive()) chrome.storage.local.remove("session");
   },
   markKick: function (platform, done) {
     const finish = typeof done === "function" ? done : () => {};
@@ -498,46 +444,30 @@ const Utils = {
       return;
     }
     const active = FocusState.shouldBlock;
-    const allowYt = this.shouldApplyVisualHiding("yt");
-    const allowIg = this.shouldApplyVisualHiding("ig");
-    const allowFb = this.shouldApplyVisualHiding("fb");
-    const allowLi = this.shouldApplyVisualHiding("li");
-    document.body.classList.toggle(
-      "ft-hide-ig-stories",
-      active && allowIg && CONFIG.visualHiding.igStories,
+    const hiding = CONFIG.visualHiding;
+    const toggle = (site, name, on) => document.body.classList.toggle(
+      `ft-hide-${site}-${name}`,
+      Boolean(active && on && this.shouldApplyVisualHiding(site)),
     );
-    document.body.classList.toggle(
-      "ft-hide-fb-stories",
-      active && allowFb && CONFIG.visualHiding.fbStories,
-    );
-    document.body.classList.toggle(
-      "ft-hide-yt-shorts-nav",
-      active && allowYt && CONFIG.visualHiding.ytShortsNav,
-    );
-    document.body.classList.toggle(
-      "ft-hide-yt-shorts-shelves",
-      active && allowYt && CONFIG.visualHiding.ytShortsShelves,
-    );
-    document.body.classList.toggle(
-      "ft-hide-ig-reels-nav",
-      active && allowIg && CONFIG.visualHiding.igReelsNav,
-    );
-    document.body.classList.toggle(
-      "ft-hide-ig-suggested",
-      active && allowIg && CONFIG.visualHiding.igSuggested,
-    );
-    document.body.classList.toggle(
-      "ft-hide-li-feed",
-      active && allowLi && CONFIG.visualHiding.liFeed,
-    );
-    document.body.classList.toggle(
-      "ft-hide-li-addfeed",
-      active && allowLi && CONFIG.visualHiding.liAddFeed,
-    );
-    document.body.classList.toggle(
-      "ft-hide-li-suggested",
-      active && allowLi && (CONFIG.visualHiding.liSuggested || CONFIG.visualHiding.liActivity),
-    );
+    toggle("ig", "stories", hiding.igStories);
+    toggle("ig", "reels-nav", hiding.igReelsNav);
+    toggle("ig", "suggested", hiding.igSuggested);
+    toggle("fb", "stories", hiding.fbStories);
+    toggle("yt", "shorts-nav", hiding.ytShortsNav);
+    toggle("yt", "shorts-shelves", hiding.ytShortsShelves);
+    toggle("li", "feed", hiding.liFeed);
+    toggle("li", "addfeed", hiding.liAddFeed);
+    toggle("li", "suggested", hiding.liSuggested || hiding.liActivity);
+  },
+  hushMedia: function (element) {
+    // Hiding a video does not stop it, and sites restart it when they re-render.
+    element.querySelectorAll("video, audio").forEach((media) => {
+      try {
+        if (!media.paused) media.pause();
+      } catch (_error) {
+        // A video that is being removed cannot be paused, and does not need to be.
+      }
+    });
   },
   lockVideo: function () {
     if (this.videoLockInterval) clearInterval(this.videoLockInterval);
@@ -835,13 +765,11 @@ const UI = {
       };
       btnGroup.appendChild(watchBtn);
     }
-    if (Site.isTT()) {
+    if (options.onMessages) {
       const msgBtn = document.createElement("button");
       msgBtn.className = "focus-tube-btn focus-tube-btn-secondary";
       msgBtn.textContent = ftMessage("goToMessages");
-      msgBtn.onclick = () => {
-        if (Site.isTT()) TikTok.openMessages();
-      };
+      msgBtn.onclick = options.onMessages;
       btnGroup.appendChild(msgBtn);
     }
     card.appendChild(badge);
@@ -906,11 +834,7 @@ const UI = {
     Utils.clearStatKeys();
   },
   updateTheme: function () {
-    const el = document.getElementById(this.overlayId);
-    if (el) {
-      if (CONFIG.isDarkMode) el.classList.add("dark");
-      else el.classList.remove("dark");
-    }
+    document.getElementById(this.overlayId)?.classList.toggle("dark", CONFIG.isDarkMode);
   },
   showToast: function (title, msg) {
     if (!document.body) return;
@@ -976,7 +900,86 @@ const UI = {
     }, 4000);
   },
 };
+// Covers over one part of a page, such as the Stories row. One per id.
+const Covers = {
+  covered: new Map(),
+  // look is the cover's class. button adds a control: { className, text, onClick }.
+  show: function ({ id, over, look, title, styles = {}, button = null }) {
+    this.remove(id);
+    // A row can scroll sideways. "hidden" would still let scripts and Tab move it, "clip" does not.
+    Object.entries({ position: "relative", overflow: "clip", ...styles }).forEach(([prop, value]) =>
+      Utils.setInlineStyle(over, prop, value));
+    const cover = document.createElement("div");
+    cover.id = id;
+    cover.className = look;
+    cover.classList.toggle("dark", CONFIG.isDarkMode);
+    localizeOwnedRoot(cover);
+    cover.append(Utils.createBadge(`${look}-icon`), title);
+    if (button) {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.className = button.className;
+      control.textContent = button.text;
+      control.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        button.onClick();
+      });
+      cover.appendChild(control);
+    }
+    over.appendChild(cover);
+    this.covered.set(id, { cover, over, hasButton: Boolean(button) });
+    return cover;
+  },
+  // Null when the site has re-rendered and dropped the cover.
+  get: function (id) {
+    const entry = this.covered.get(id);
+    return entry?.cover.isConnected ? entry : null;
+  },
+  remove: function (id) {
+    const entry = this.covered.get(id);
+    if (!entry) return;
+    this.covered.delete(id);
+    entry.cover.remove();
+    Utils.restoreInlineStyles(entry.over);
+  },
+  updateTheme: function () {
+    this.covered.forEach(({ cover }) => cover.classList.toggle("dark", CONFIG.isDarkMode));
+  },
+};
+function coverTitle(tag, text) {
+  const title = document.createElement(tag);
+  title.textContent = text;
+  return title;
+}
+// Starts a site script once settings are in and follows the on/off switch.
+function runSite(isHere, script) {
+  if (!isHere) return;
+  if (window.__ftSettingsReady) script.init();
+  else FTEvents.addEventListener("ft-settings-ready", () => script.init());
+  Utils.registerLifecycle({
+    onDisable: () => script.disable(),
+    onEnable: () => {
+      if (!Utils.isExtensionEnabled()) return;
+      if (script.initialized) script.enable();
+      else script.init();
+    },
+  });
+}
 (function () {
+  let stored = null;
+  const early = [];
+  function applyChanges(changes) {
+    for (const [key, { newValue }] of Object.entries(changes)) {
+      if (newValue === undefined) delete stored[key];
+      else stored[key] = newValue;
+    }
+  }
+  function readStored() {
+    Object.assign(CONFIG, storedConfig(stored));
+    CONFIG.extensionEnabled = CONFIG.storedEnabled && CONFIG.siteAccess;
+    Utils._debugEnabled = stored.ft_debug === true;
+  }
   // Removing a site cannot unload its script from an open tab, only switch it off.
   function applyEnabledState() {
     CONFIG.extensionEnabled = CONFIG.storedEnabled && CONFIG.siteAccess;
@@ -985,180 +988,42 @@ const UI = {
   }
   // Read everything in one go. Firefox answers a list of keys much more slowly
   // on a busy page, and nothing is blocked until this returns.
-  chrome.storage.local.get(
-    null,
-    (res) => {
-      if (chrome.runtime.lastError) return;
-      CONFIG.storedEnabled = res.ft_enabled !== false;
-      CONFIG.extensionEnabled = CONFIG.storedEnabled && CONFIG.siteAccess;
-      CONFIG.isFocusMode = res.focusMode !== false;
-      CONFIG.storedPlatformSettings = res.platformSettings || {};
-      CONFIG.isDarkMode = res.darkMode !== false;
-      CONFIG.timer.end = res.ft_timer_end;
-      CONFIG.timer.type = res.ft_timer_type;
-      CONFIG.restrictHidden = res.restrictHiddenPlatforms !== false;
-      CONFIG.visualHideHidden = res.visualHideHiddenPlatforms !== false;
-      CONFIG.popupVisibility = {
-        yt: res.popup_visible_yt !== false,
-        ig: res.popup_visible_ig !== false,
-        tt: res.popup_visible_tt !== false,
-        fb: res.popup_visible_fb !== false,
-        li: res.popup_visible_li !== false,
-        rd: res.popup_visible_rd !== false,
-      };
-      CONFIG.platformSettings = withHiddenPlatformOverrides(CONFIG.storedPlatformSettings);
-      CONFIG.visualHiding = {
-        igStories: res.hide_ig_stories !== false,
-        fbStories: res.hide_fb_stories !== false,
-        ytShortsNav: res.hide_yt_shorts_nav !== false,
-        ytShortsShelves: res.hide_yt_shorts_shelves !== false,
-        ytMostRelevantShelf: res.hide_yt_most_relevant_shelf !== false,
-        ytPlayables: res.hide_yt_playables !== false,
-        igReelsNav: res.hide_ig_reels_nav !== false,
-        igSuggested: res.hide_ig_suggested === true,
-        fbReelsNav: res.hide_fb_reels_nav !== false,
-        fbPeopleYouMightKnow: res.hide_fb_people_you_might_know !== false,
-        liFeed: res.hide_li_feed !== false,
-        liAddFeed: res.hide_li_addfeed !== false,
-        liSuggested: res.hide_li_suggested === true,
-        liActivity: res.hide_li_activity === true,
-      };
-      Utils._debugEnabled = res.ft_debug === true;
-      Utils.ensureBody(() => {
-        if (!Utils.isExtensionEnabled()) {
-          Utils.disableExtension();
-          return;
-        }
-        Utils.toggleFocusClass(CONFIG.isFocusMode);
-        Utils.applyVisualHidingClasses();
-      });
-      window.__ftSettingsReady = true;
-      FTEvents.dispatchEvent(new Event("ft-settings-ready"));
-    },
-  );
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local") return;
-    if (changes.ft_enabled) {
-      CONFIG.storedEnabled = changes.ft_enabled.newValue !== false;
-      applyEnabledState();
-    }
-    if (changes.focusMode) {
-      CONFIG.isFocusMode = changes.focusMode.newValue !== false;
+  chrome.storage.local.get(null, (result) => {
+    if (chrome.runtime.lastError) return;
+    stored = result;
+    // Versions 2.1 and 2.2 stored this. Nothing reads it now.
+    if ("session" in stored) chrome.storage.local.remove("session");
+    // A change can arrive before this read does, and the read may still hold the older value.
+    early.forEach(applyChanges);
+    readStored();
+    Utils.ensureBody(() => {
+      if (!Utils.isExtensionEnabled()) {
+        Utils.disableExtension();
+        return;
+      }
       Utils.toggleFocusClass(CONFIG.isFocusMode);
       Utils.applyVisualHidingClasses();
-    }
-    if (changes.restrictHiddenPlatforms)
-      CONFIG.restrictHidden = changes.restrictHiddenPlatforms.newValue !== false;
-    if (changes.visualHideHiddenPlatforms)
-      CONFIG.visualHideHidden = changes.visualHideHiddenPlatforms.newValue !== false;
-    const visibilityChanged = Object.keys(DEFAULT_PLATFORM_SETTINGS).some((platform) => {
-      const change = changes[`popup_visible_${platform}`];
-      if (change) CONFIG.popupVisibility[platform] = change.newValue !== false;
-      return Boolean(change);
     });
-    if (changes.platformSettings) {
-      CONFIG.storedPlatformSettings = changes.platformSettings.newValue || {};
-    }
-    if (changes.platformSettings || changes.restrictHiddenPlatforms || visibilityChanged) {
-      CONFIG.platformSettings = withHiddenPlatformOverrides(CONFIG.storedPlatformSettings);
-      const platform = currentSitePlatform();
-      if (changes.platformSettings && platform && CONFIG.platformSettings[platform] === "strict") {
-        CONFIG.session.allowUntil = 0;
-        CONFIG.session.platform = null;
-        CONFIG.session.scope = null;
-      }
-    }
-    if (changes.restrictHiddenPlatforms || changes.visualHideHiddenPlatforms || visibilityChanged) {
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_ig_stories) {
-      CONFIG.visualHiding.igStories =
-        changes.hide_ig_stories.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_fb_stories) {
-      CONFIG.visualHiding.fbStories =
-        changes.hide_fb_stories.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_yt_shorts_nav) {
-      CONFIG.visualHiding.ytShortsNav =
-        changes.hide_yt_shorts_nav.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_yt_shorts_shelves) {
-      CONFIG.visualHiding.ytShortsShelves =
-        changes.hide_yt_shorts_shelves.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_yt_most_relevant_shelf) {
-      CONFIG.visualHiding.ytMostRelevantShelf =
-        changes.hide_yt_most_relevant_shelf.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_yt_playables) {
-      CONFIG.visualHiding.ytPlayables =
-        changes.hide_yt_playables.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_ig_reels_nav) {
-      CONFIG.visualHiding.igReelsNav =
-        changes.hide_ig_reels_nav.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_ig_suggested) {
-      CONFIG.visualHiding.igSuggested =
-        changes.hide_ig_suggested.newValue === true;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_fb_reels_nav) {
-      CONFIG.visualHiding.fbReelsNav =
-        changes.hide_fb_reels_nav.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_fb_people_you_might_know) {
-      CONFIG.visualHiding.fbPeopleYouMightKnow =
-        changes.hide_fb_people_you_might_know.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_li_feed) {
-      CONFIG.visualHiding.liFeed = changes.hide_li_feed.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_li_suggested) {
-      CONFIG.visualHiding.liSuggested =
-        changes.hide_li_suggested.newValue === true;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_li_activity) {
-      CONFIG.visualHiding.liActivity =
-        changes.hide_li_activity.newValue === true;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.hide_li_addfeed) {
-      CONFIG.visualHiding.liAddFeed =
-        changes.hide_li_addfeed.newValue !== false;
-      Utils.applyVisualHidingClasses();
-    }
-    if (changes.darkMode) {
-      CONFIG.isDarkMode = changes.darkMode.newValue !== false;
-      UI.updateTheme();
-    }
-    if (changes.ft_timer_end || changes.ft_timer_type) {
-      chrome.storage.local.get(["ft_timer_end", "ft_timer_type"], (res) => {
-        if (chrome.runtime.lastError) {
-          void chrome.runtime.lastError;
-          return;
-        }
-        CONFIG.timer.end = res.ft_timer_end;
-        CONFIG.timer.type = res.ft_timer_type;
-        Utils.applyVisualHidingClasses();
-        FTEvents.dispatchEvent(new Event("ft-settings-changed"));
-      });
+    window.__ftSettingsReady = true;
+    FTEvents.dispatchEvent(new Event("ft-settings-ready"));
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    if (!stored) {
+      early.push(changes);
       return;
     }
-    if (changes.ft_debug) {
-      Utils._debugEnabled = changes.ft_debug.newValue === true;
+    applyChanges(changes);
+    readStored();
+    if (changes.ft_enabled) applyEnabledState();
+    if (changes.platformSettings && CONFIG.platformSettings[CONFIG.session.platform] === "strict") {
+      Utils.clearSession();
+    }
+    Utils.toggleFocusClass(CONFIG.isFocusMode);
+    Utils.applyVisualHidingClasses();
+    if (changes.darkMode) {
+      UI.updateTheme();
+      Covers.updateTheme();
     }
     FTEvents.dispatchEvent(new Event("ft-settings-changed"));
   });

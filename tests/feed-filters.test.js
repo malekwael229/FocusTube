@@ -4,9 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const root = path.resolve(__dirname, '..');
+const { catalog, openContentPage } = require('./content-page');
 const fixture = name => fs.readFileSync(path.join(__dirname, 'fixtures/feeds', name + '.html'), 'utf8');
-const catalog = JSON.parse(fs.readFileSync(path.join(root, '_locales/en/messages.json'), 'utf8'));
 const igPost = (id, label = '', body = 'Ordinary caption') => `<article id="${id}"><a href="/fixture_author/">Fixture author</a><a href="/p/${id}/"><time datetime="2026-01-01">Today</time></a><span class="label">${label}</span><section>Like Comment</section><p>${body}</p><video muted></video></article>`;
 const liPost = (id, label = '', control = '') => `<div role="listitem" componentkey="${id}" id="${id}"><a href="/in/fixture-author/"><span aria-label="Fixture Author 1st">Fixture Author</span></a><span class="label">${label}</span>${control}<div data-testid="expandable-text-box">Ordinary caption</div><svg id="thumbs-up-outline-small"></svg><video muted></video></div>`;
 let checks = 0;
@@ -14,40 +13,12 @@ async function main() {
  const browser = await chromium.launch({ headless: true });
  try {
   async function open(platform, html, settings = {}, prepare = null, pathname = null) {
-   const context = await browser.newContext();
-   const page = await context.newPage();
-   const requests = [], errors = [];
-   page.on('pageerror', error => errors.push(error.message));
-   await page.route('**/*', route => {
-    if (route.request().isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: `<!doctype html><main>${html}</main>` });
-    requests.push(route.request().url());
-    return route.abort();
+   const { page, change, errors, requests, context } = await openContentPage(browser, {
+    platform, settings, prepare, html: `<main>${html}</main>`,
+    url: platform === 'ig' ? `https://www.instagram.com${pathname || '/'}` : 'https://www.linkedin.com/feed/',
+    css: 'article, [role="listitem"] { min-height: 340px; width: 500px; }',
    });
-   await page.addInitScript(({ settings, catalog }) => {
-    const listeners = [], data = { ...settings };
-    window.chrome = {
-     runtime: { id: 'fixture-extension', getURL: value => 'chrome-extension://fixture-extension/' + value,
-      sendMessage: (_message, callback) => callback?.({}), onMessage: { addListener() {} } },
-     i18n: { getMessage: key => catalog[key]?.message || '' },
-     storage: { onChanged: { addListener: listener => listeners.push(listener) }, local: {
-      get: (keys, callback) => queueMicrotask(() => callback(Object.fromEntries((keys === null ? Object.keys(data) : keys).filter(key => key in data).map(key => [key, data[key]])))),
-      set: (values, callback) => { Object.assign(data, values); callback?.(); },
-      remove: key => { delete data[key]; },
-     } },
-    };
-    window.changeSettings = values => {
-     const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { oldValue: data[key], newValue: value }]));
-     Object.assign(data, values);
-     listeners.forEach(listener => listener(changes, 'local'));
-    };
-   }, { settings, catalog });
-   await page.goto(platform === 'ig' ? `https://www.instagram.com${pathname || '/'}` : 'https://www.linkedin.com/feed/');
-   if (prepare) await page.evaluate(prepare);
-   await page.addStyleTag({ content: 'article, [role="listitem"] { min-height: 340px; width: 500px; }' + fs.readFileSync(path.join(root, 'content.css'), 'utf8') });
-   for (const name of ['i18n.js', 'content-common.js', `content-${platform}.js`]) await page.addScriptTag({ content: fs.readFileSync(path.join(root, name), 'utf8') });
-   await page.waitForFunction(() => window.__ftSettingsReady);
    const settle = () => page.waitForTimeout(250);
-   const change = async values => { await page.evaluate(values => window.changeSettings(values), values); await settle(); };
    const collapsed = async (id, expected) => {
     await page.waitForFunction(({id, expected, platform}) => document.getElementById(id).classList.contains(`ft-${platform}-collapsed`) === expected, { id, expected, platform }, { timeout: 2500 }).catch(error => { throw new Error(`${platform} ${id}: expected collapsed=${expected}: ${error.message}`); });
     checks++;
@@ -541,14 +512,13 @@ async function main() {
    assert.equal(await page.evaluate(() => window.playCalls), 0, 'restoration never starts playback'); checks += 2;
    await change({ [`hide_${platform}_suggested`]: true });
    await page.evaluate(() => { window.mutations = 0; window.auditObserver = new MutationObserver(records => { window.mutations += records.length; }); window.auditObserver.observe(document.querySelector('main'), {subtree:true, childList:true, attributes:true, characterData:true}); });
-   await page.evaluate(platform => {
-    const feed = platform === 'ig' ? IGFeed : LIFeed;
-    window.tickCalls = 0; const tick = feed.tick;
-    feed.tick = function (...args) { window.tickCalls++; return tick.apply(this, args); };
-   }, platform);
+   await page.evaluate(() => {
+    window.framesAsked = 0; const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => { window.framesAsked++; return ask(callback); };
+   });
    await page.waitForTimeout(650);
    assert.ok(await page.evaluate(() => window.mutations) < 20, 'idle observers settle without self-induced churn'); checks++;
-   assert.ok(await page.evaluate(() => window.tickCalls) < 5, 'idle feed processing settles'); checks++;
+   assert.ok(await page.evaluate(() => window.framesAsked) < 5, 'idle feed processing settles'); checks++;
    if (platform === 'ig') {
     await change({ platformSettings: { ig: 'allow' }, ft_timer_end: null });
     await page.evaluate(() => history.pushState({}, '', '/reels/passive-without-timer'));
