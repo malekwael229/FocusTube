@@ -10,6 +10,9 @@
     "storage",
     "alarms",
     "notifications",
+    "scripting"
+  ],
+  "optional_permissions": [
     "*://*.youtube.com/*",
     "*://*.instagram.com/*",
     "*://*.tiktok.com/*",
@@ -26,49 +29,9 @@
     "open_in_tab": true
   },
   "background": {
-    "scripts": ["i18n.js", "background.js"],
+    "scripts": ["i18n.js", "platforms.js", "site-access.js", "background.js"],
     "persistent": false
   },
-  "content_scripts": [
-    {
-      "matches": ["*://*.youtube.com/*"],
-      "exclude_matches": ["*://music.youtube.com/*", "*://studio.youtube.com/*"],
-      "css": ["content.css"],
-      "js": ["i18n.js", "content-common.js", "content-yt.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["*://*.instagram.com/*"],
-      "css": ["content.css"],
-      "js": ["i18n.js", "content-common.js", "content-ig.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["*://*.tiktok.com/*"],
-      "css": ["content.css"],
-      "js": ["i18n.js", "content-common.js", "content-tt.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["*://*.facebook.com/*"],
-      "exclude_matches": ["*://business.facebook.com/*", "*://developers.facebook.com/*"],
-      "css": ["content.css"],
-      "js": ["i18n.js", "content-common.js", "content-fb.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["*://*.linkedin.com/*"],
-      "css": ["content.css"],
-      "js": ["i18n.js", "content-common.js", "content-li.js"],
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["*://reddit.com/*", "*://www.reddit.com/*"],
-      "css": ["content.css"],
-      "js": ["i18n.js", "content-common.js", "content-rd.js"],
-      "run_at": "document_start"
-    }
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

@@ -105,7 +105,7 @@ function loadHelper({ protocol, document, getMessage = renderMessage }) {
 
 function collectCatalogKeys() {
   const keys = new Set();
-  for (const file of ["popup.html", "options.html"]) {
+  for (const file of ["popup.html", "options.html", "welcome.html"]) {
     for (const match of read(file).matchAll(/data-i18n(?:-(?:title|aria-label|placeholder))?="([^"]+)"/g)) {
       keys.add(match[1]);
     }
@@ -119,6 +119,7 @@ function collectCatalogKeys() {
     "content-rd.js",
     "popup.js",
     "options.js",
+    "welcome.js",
   ]) {
     for (const match of read(file).matchAll(/(?:ftMessage|msg)\(\s*"([^"]+)"/g)) {
       keys.add(match[1]);
@@ -309,10 +310,9 @@ function run() {
   const firefoxManifest = JSON.parse(read("firefox-manifest.json"));
   assert.equal(chromeManifest.default_locale, "en");
   assert.equal(firefoxManifest.default_locale, "en");
-  assert.deepEqual(firefoxManifest.background.scripts, ["i18n.js", "background.js"]);
-  for (const manifest of [chromeManifest, firefoxManifest]) {
-    manifest.content_scripts.forEach((entry) => assert.equal(entry.js[0], "i18n.js"));
-  }
+  assert.deepEqual(firefoxManifest.background.scripts, ["i18n.js", "platforms.js", "site-access.js", "background.js"]);
+  assert.match(read("site-access.js"), /\["i18n\.js", "content-common\.js"/);
+  assert.match(read("welcome.html"), /i18n\.js[\s\S]*welcome\.js/);
   assert.match(read("popup.html"), /i18n\.js[\s\S]*popup\.js/);
   assert.match(read("options.html"), /i18n\.js[\s\S]*options\.js/);
 

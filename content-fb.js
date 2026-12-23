@@ -257,9 +257,8 @@ const Facebook = {
       });
     });
   },
-  // m.facebook.com has no Reels links or stable labels, but it draws its icons
-  // as private-use characters that are the same in every language. If Facebook
-  // renumbers an icon the rule stops matching and nothing is hidden.
+  // m.facebook.com has no Reels links or stable labels, but its private-use icon characters
+  // are the same in every language. If they are renumbered, nothing is hidden.
   MOBILE_REELS_TAB_ICON: String.fromCodePoint(0xf2020),
   MOBILE_REELS_SHELF_ICON: String.fromCodePoint(0xf08dd),
   isMobileLayout: function () {
@@ -490,7 +489,7 @@ const Facebook = {
       : this.findMobileStoriesShelf();
     if (!storyShelf) return;
     Utils.setInlineStyle(storyShelf, "position", "relative");
-    Utils.setInlineStyle(storyShelf, "overflow", "hidden");
+    Utils.setInlineStyle(storyShelf, "overflow", "clip");
     const overlay = document.createElement("div");
     overlay.id = this.storiesOverlayId;
     overlay.className = "ft-stories-overlay";

@@ -60,6 +60,10 @@ function main() {
       ...process.env,
       FOCUSTUBE_CHROMIUM_BUILD: chromiumBuild,
     });
+    run(process.execPath, [path.join("tests", "site-access.test.js"), "--build-dir", chromiumBuild], {
+      ...process.env,
+      FOCUSTUBE_CHROMIUM_BUILD: chromiumBuild,
+    });
     run(process.execPath, [path.join("tests", "playwright-smoke.test.js"), "--build-dir", chromiumBuild], {
       ...process.env,
       FOCUSTUBE_CHROMIUM_BUILD: chromiumBuild,

@@ -1656,7 +1656,7 @@ test("event page reloads keep a timer alive and complete it from a cold context"
 test("Firefox manifest declares Android support and a non-persistent event page", () => {
   const firefox = readJson("firefox-manifest.json");
   assert.equal(firefox.background.persistent, false);
-  assert.deepEqual(firefox.background.scripts, ["i18n.js", "background.js"]);
+  assert.deepEqual(firefox.background.scripts, ["i18n.js", "platforms.js", "site-access.js", "background.js"]);
   assert.equal(firefox.background.service_worker, undefined, "Firefox for Android has no service workers");
   assert.deepEqual(firefox.browser_specific_settings.gecko_android, {});
   assert.equal(firefox.browser_specific_settings.gecko.id, "focustube@malekwael.com");
@@ -1675,9 +1675,8 @@ test("the uninstall page gets only the version, after the #", () => {
 });
 
 test("Reddit stays on reddit.com and www.reddit.com only", () => {
-  // m.reddit.com answers with a 301 to www.reddit.com, and old.reddit.com has
-  // no shreddit-feed for content-rd.js to hide (checked 2026-11-23), so
-  // neither host is requested or matched.
+  // Left out on purpose: m.reddit.com redirects to www.reddit.com, and
+  // old.reddit.com has no shreddit-feed to hide (checked 2026-11-23).
   const common = read("content-common.js");
   const siteSource = common.slice(common.indexOf("const Site = {"), common.indexOf("};", common.indexOf("const Site = {")) + 2);
   const context = { location: { hostname: "" } };
@@ -1691,9 +1690,8 @@ test("Reddit stays on reddit.com and www.reddit.com only", () => {
   }
   for (const file of ["chrome-manifest.json", "firefox-manifest.json"]) {
     const manifest = readJson(file);
-    const required = manifest.host_permissions || manifest.permissions;
-    assert.deepEqual(required.filter((entry) => entry.includes("reddit")), ["*://reddit.com/*", "*://www.reddit.com/*"], file);
-    assert.deepEqual(manifest.content_scripts.find((entry) => entry.js.includes("content-rd.js")).matches, ["*://reddit.com/*", "*://www.reddit.com/*"], file);
+    const optional = manifest.optional_host_permissions || manifest.optional_permissions;
+    assert.deepEqual(optional.filter((entry) => entry.includes("reddit")), ["*://reddit.com/*", "*://www.reddit.com/*"], file);
   }
 });
 
@@ -1712,7 +1710,7 @@ test("popup fits a phone screen without changing the desktop popup", () => {
 });
 
 test("background avoids APIs Firefox for Android does not provide", () => {
-  const source = read("background.js") + read("popup.js") + read("options.js");
+  const source = read("background.js") + read("popup.js") + read("options.js") + read("site-access.js") + read("welcome.js");
   assert.doesNotMatch(source, /chrome\.(windows|sidebarAction|commands|menus|contextMenus)\b/);
   assert.doesNotMatch(source, /storage\.managed|connectNative|sendNativeMessage/);
 });
@@ -1721,17 +1719,17 @@ test("manifest and package allowlists remain narrow and internally consistent", 
   const chrome = readJson("chrome-manifest.json");
   const firefox = readJson("firefox-manifest.json");
   const { runtimeFiles } = require(path.join(root, "scripts", "prepare-test-builds.js"));
-  assert.deepEqual(chrome.permissions.sort(), ["alarms", "notifications", "storage"]);
-  assert.equal(chrome.optional_host_permissions, undefined);
-  assert.equal(firefox.optional_permissions, undefined);
-  assert.deepEqual(firefox.permissions.sort(), [
+  assert.deepEqual(chrome.permissions.sort(), ["alarms", "notifications", "scripting", "storage"]);
+  assert.deepEqual(chrome.optional_host_permissions, firefox.optional_permissions);
+  assert.deepEqual(firefox.permissions.sort(), ["alarms", "notifications", "scripting", "storage"]);
+  assert.deepEqual([...firefox.optional_permissions].sort(), [
     "*://*.facebook.com/*", "*://*.instagram.com/*", "*://*.linkedin.com/*",
-    "*://*.tiktok.com/*", "*://*.youtube.com/*", "*://reddit.com/*", "*://www.reddit.com/*", "alarms", "notifications", "storage",
+    "*://*.tiktok.com/*", "*://*.youtube.com/*", "*://reddit.com/*", "*://www.reddit.com/*",
   ]);
   assert.deepEqual(runtimeFiles, [
-    "background.js", "i18n.js", "content-common.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",
+    "background.js", "i18n.js", "platforms.js", "site-access.js", "content-common.js", "content-fb.js", "content-ig.js", "content-li.js", "content-rd.js",
     "content-tt.js", "content-yt.js", "content.css", "styles.css", "popup.html", "popup.js",
-    "options.html", "options.js",
+    "options.html", "options.js", "welcome.html", "welcome.css", "welcome.js",
     "_locales/en/messages.json", "_locales/ar/messages.json", "_locales/es/messages.json",
     "_locales/pt_BR/messages.json", "_locales/fr/messages.json", "_locales/de/messages.json",
     "_locales/tr/messages.json", "_locales/id/messages.json",

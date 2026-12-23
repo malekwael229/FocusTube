@@ -14,6 +14,7 @@ const pages = [
   { file: "block-tiktok-feed/index.html", url: `${base}block-tiktok-feed/` },
   { file: "block-facebook-reels/index.html", url: `${base}block-facebook-reels/` },
   { file: "block-linkedin-feed/index.html", url: `${base}block-linkedin-feed/` },
+  { file: "block-reddit-feed/index.html", url: `${base}block-reddit-feed/` },
 ];
 const stores = [
   "https://chromewebstore.google.com/detail/focustube-distraction-blo/ppdjgkniggbikifojmkindmbhppmoell",

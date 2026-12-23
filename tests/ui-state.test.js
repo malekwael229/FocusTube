@@ -5,6 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
+const { createGrantedBuild } = require("./granted-build");
 const { exerciseVisualToggle } = require("./live/extension-checks");
 const root = path.resolve(__dirname, "..");
 
@@ -13,7 +14,7 @@ async function main() {
   const suppliedBuild = (buildIndex >= 0 && process.argv[buildIndex + 1]) || process.env.FOCUSTUBE_CHROMIUM_BUILD;
   if (!suppliedBuild) execFileSync(process.execPath, ["scripts/prepare-test-builds.js", ".tmp/ui-state-build"], { cwd: root, stdio: "inherit" });
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "focustube-ui-state-"));
-  const build = path.resolve(suppliedBuild || path.join(root, ".tmp/ui-state-build/chromium"));
+  const build = createGrantedBuild(path.resolve(suppliedBuild || path.join(root, ".tmp/ui-state-build/chromium")));
   const context = await chromium.launchPersistentContext(profile, { headless: false, args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`] });
   const failures = [];
   const errors = [];
@@ -223,6 +224,48 @@ async function main() {
       await popup.locator('[data-value="warn"]').click(); await options.waitForTimeout(150);
       assert.deepEqual((await options.evaluate(() => chrome.storage.local.get("platformSettings"))).platformSettings, { ...replacement, yt: "warn" });
     });
+    await check("options modes tell assistive technology which one is selected", async () => {
+      await fresh(); await set({ platformSettings: { yt: "warn" } }); await open();
+      const modes = options.getByRole("group", { name: "Blocking Mode" });
+      const pressed = () => modes.locator('[aria-pressed="true"]').evaluateAll(all => all.map(button => button.dataset.mode));
+      assert.deepEqual(await pressed(), ["W"]);
+      await modes.locator('[data-mode="P"]').click();
+      assert.deepEqual(await pressed(), ["P"]);
+      await set({ platformSettings: { yt: "strict" } });
+      assert.deepEqual(await pressed(), ["S"]);
+    });
+    await check("popup modes work by keyboard and show the saved mode", async () => {
+      await fresh(); await set({ platformSettings: { yt: "strict", ig: "warn" } });
+      await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      const mode = name => popup.getByRole("radio", { name });
+      await popup.locator('[data-platform="yt"]').focus();
+      await popup.keyboard.press("Enter");
+      await popup.locator("#platform-detail").waitFor(); await popup.waitForTimeout(300);
+      assert.equal(await popup.evaluate(() => document.activeElement.id), "backBtn");
+      await popup.keyboard.press("Tab");
+      assert.equal(await mode("Strict Mode").evaluate(input => document.activeElement === input), true);
+      assert.notEqual(await mode("Strict Mode").evaluate(input => getComputedStyle(input).outlineStyle), "none");
+      await popup.keyboard.press("ArrowDown"); await popup.waitForTimeout(150);
+      assert.equal(await mode("Warn Mode").isChecked(), true);
+      assert.deepEqual((await options.evaluate(() => chrome.storage.local.get("platformSettings"))).platformSettings, { yt: "warn", ig: "warn" });
+      await popup.locator("#backBtn").focus(); await popup.keyboard.press("Enter"); await popup.waitForTimeout(400);
+      assert.equal(await popup.evaluate(() => document.activeElement.dataset.platform), "yt");
+      assert.equal(await popup.locator('[data-platform="yt"] .platform-mode-badge').textContent(), "W");
+    });
+    await check("popup modes lock with the timer and unlock when it stops", async () => {
+      await fresh(); await set({ platformSettings: { yt: "warn" } });
+      await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      await popup.locator('[data-platform="yt"]').click(); await popup.waitForTimeout(300);
+      const state = () => popup.getByRole("radio").evaluateAll(inputs => inputs.map(input => [input.value, input.checked, input.disabled]));
+      await set({ ft_timer_end: Date.now() + 600000, ft_timer_type: "work", lockSettings: true }); await popup.waitForTimeout(200);
+      assert.deepEqual(await state(), [["strict", true, true], ["warn", false, true], ["allow", false, true]]);
+      await set({ ft_timer_end: null, lockSettings: false }); await popup.waitForTimeout(200);
+      assert.deepEqual(await state(), [["strict", false, false], ["warn", true, false], ["allow", false, false]]);
+    });
+    await check("popup names the blocking switch Hide UI distractions", async () => {
+      await fresh(); await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      assert.equal(await popup.getByRole("checkbox", { name: "Hide UI distractions" }).getAttribute("id"), "mainToggle");
+    });
     await check("open popup statistics update across hour boundary and reset", async () => {
       await fresh(); await set({ ft_stats_blocked: 59 }); await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(150);
       for (const value of [60, 61, 0]) {
@@ -236,6 +279,62 @@ async function main() {
       await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(300);
       assert.equal(await popup.locator("#enabledToggle").isDisabled(), lock);
       assert.equal(await popup.locator("#timerBtn").isDisabled(), lock);
+    });
+    await check("restarting the timer straight after stopping keeps the countdown visible", async () => {
+      await fresh(); await set({ ft_timer_duration: 25 });
+      await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      await popup.evaluate(async () => {
+        const button = document.getElementById("timerBtn");
+        const becomes = active => new Promise(resolve => {
+          const poll = setInterval(() => {
+            if (button.classList.contains("active") === active) { clearInterval(poll); resolve(); }
+          }, 1);
+        });
+        button.click(); await becomes(true);
+        button.click(); await becomes(false);
+        button.click(); await becomes(true);
+      });
+      await popup.waitForTimeout(400);
+      assert.equal(await popup.locator("#timerDisplay").isVisible(), true);
+      assert.match(await popup.locator("#timerDisplay").textContent(), /^2[45]:/);
+    });
+    await check("quick mode changes on several sites are all saved", async () => {
+      const ids = ["yt", "ig", "tt", "fb", "li", "rd"];
+      const modes = async () => (await options.evaluate(() => chrome.storage.local.get("platformSettings"))).platformSettings;
+      await fresh(); await set({ platformSettings: {} });
+      await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      await popup.evaluate(ids => ids.forEach(id => {
+        document.querySelector(`.platform-icon[data-platform="${id}"]`).click();
+        const input = document.querySelector('.mode-input[value="warn"]');
+        input.checked = true;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }), ids);
+      await options.waitForTimeout(400);
+      assert.deepEqual(await modes(), Object.fromEntries(ids.map(id => [id, "warn"])));
+      await options.evaluate(ids => ids.forEach(id => savePlatformMode(id, "P")), ids);
+      await options.waitForTimeout(400);
+      assert.deepEqual(await modes(), Object.fromEntries(ids.map(id => [id, "allow"])));
+    });
+    await check("clicking a mode in the options page saves it for every site", async () => {
+      const ids = ["yt", "ig", "tt", "fb", "li", "rd"];
+      await fresh(); await set({ platformSettings: {} });
+      for (const id of ids) {
+        await options.locator(`.platform-btn[data-platform="${id}"]`).click();
+        await options.locator('.mode-btn[data-mode="W"]').click();
+        await options.waitForTimeout(100);
+        const stored = (await options.evaluate(() => chrome.storage.local.get("platformSettings"))).platformSettings;
+        assert.equal(stored?.[id], "warn", id);
+        await options.locator("#backBtn").click();
+        await options.waitForTimeout(300);
+      }
+    });
+    await check("an open popup follows Hide UI distractions changed elsewhere", async () => {
+      await fresh(); await set({ focusMode: true });
+      await popup.goto(`${base}/popup.html`); await popup.waitForTimeout(200);
+      await set({ focusMode: false });
+      assert.equal(await popup.locator("#mainToggle").isChecked(), false);
+      await set({ focusMode: true });
+      assert.equal(await popup.locator("#mainToggle").isChecked(), true);
     });
     const dialogs = [];
     options.on("dialog", async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });
