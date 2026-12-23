@@ -60,6 +60,22 @@ async function main() {
       assert.equal(await covered(), 1, "restarted");
       await close();
     });
+    await check("following a settings change writes nothing back to storage", async () => {
+      for (const [platform, url] of [["yt", "https://www.youtube.com/"], ["ig", "https://www.instagram.com/"], ["tt", "https://www.tiktok.com/messages"], ["fb", "https://www.facebook.com/"], ["li", "https://www.linkedin.com/feed/"]]) {
+        const { page, change, close } = await openContentPage(browser, { platform, url, html: "<body><main></main></body>", settle: 400 });
+        await page.evaluate(() => {
+          window.writes = [];
+          for (const method of ["set", "remove"]) {
+            const original = chrome.storage.local[method];
+            chrome.storage.local[method] = (...args) => { window.writes.push(method); original(...args); };
+          }
+        });
+        await change({ hide_yt_shorts_nav: false, focusMode: false });
+        await change({ focusMode: true });
+        assert.deepEqual(await page.evaluate(() => window.writes), [], platform);
+        await close();
+      }
+    });
     await check("a change made while settings are still loading is kept", async () => {
       const { page, close } = await openContentPage(browser, {
         platform: "fb", url: "https://www.facebook.com/reel/123", html: "<body></body>",

@@ -1011,8 +1011,8 @@ const checks = [
       const firefoxManifest = readJson("firefox-manifest.json");
 
       assert.match(read("options.js"), /action:\s*["']replaceSettings["']/);
-      assert.match(options, /Version\s+2\.6\.1/);
-      assert.match(options, /data-i18n-args='\["2\.6\.1"\]'/);
+      assert.match(options, /Version\s+2\.7\.0/);
+      assert.match(options, /data-i18n-args='\["2\.7\.0"\]'/);
       assert.equal(chromeManifest.version, "2.7.0");
       assert.equal(firefoxManifest.version, "2.7.0");
       assert.match(

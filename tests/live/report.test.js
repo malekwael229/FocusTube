@@ -32,7 +32,7 @@ test("report output identifies the 2.7.0 browser validation", (t) => {
   const report = new Report(directory, { requestedBrowsers: ["Fixture"] });
   report.write();
   const output = fs.readFileSync(path.join(directory, "report.md"), "utf8");
-  assert.match(output, /^# FocusTube 2\.6\.1 Browser Validation$/m);
+  assert.match(output, /^# FocusTube 2\.7\.0 Browser Validation$/m);
 });
 test("Firefox driver accepts only a loopback port reported by geckodriver", () => {
   assert.equal(

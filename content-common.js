@@ -386,13 +386,11 @@ const Utils = {
     CONFIG.session.allowUntil = 0;
     CONFIG.session.platform = null;
     CONFIG.session.scope = null;
-    if (this.isRuntimeAlive()) chrome.storage.local.remove("session");
   },
   setAllowWindow: function (platform, scope) {
     CONFIG.session.allowUntil = Number.MAX_SAFE_INTEGER;
     CONFIG.session.platform = platform;
     CONFIG.session.scope = scope || null;
-    if (this.isRuntimeAlive()) chrome.storage.local.remove("session");
   },
   markKick: function (platform, done) {
     const finish = typeof done === "function" ? done : () => {};
@@ -993,6 +991,8 @@ function runSite(isHere, script) {
   chrome.storage.local.get(null, (result) => {
     if (chrome.runtime.lastError) return;
     stored = result;
+    // Versions 2.1 and 2.2 stored this. Nothing reads it now.
+    if ("session" in stored) chrome.storage.local.remove("session");
     // A change can arrive before this read does, and the read may still hold the older value.
     early.forEach(applyChanges);
     readStored();
