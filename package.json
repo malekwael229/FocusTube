@@ -2,7 +2,7 @@
   "name": "focustube",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "scripts": {
     "test:regression": "node tests/regression.test.js",
@@ -26,6 +26,7 @@
   "overrides": {
     "adm-zip": "0.6.1",
     "web-ext": {
+      "css-what": "8.1.0",
       "fx-runner": "1.7.0"
     }
   },

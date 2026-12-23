@@ -12,9 +12,13 @@ npm.cmd ci
 npx.cmd playwright install chromium
 ```
 
-The repository requires Node.js 20 or newer. The test dependencies are pinned in `package-lock.json`, including Playwright and `web-ext` 10.8.0.
+The repository requires Node.js 20.19 or newer; the pinned `css-what` does not load in the Firefox lint on older versions. The test dependencies are pinned in `package-lock.json`, including Playwright and `web-ext` 10.8.0.
 
-On December 2, 2026, the production-only and full audits both report zero vulnerabilities. `node-forge` 1.4.4 fixes [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), reached through development-only `web-ext`, and `cross-spawn` 7.1.2 fixes [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), reached through development-only ESLint. Neither is part of FocusTube's build/lint output or shipped extension. Audit output is not suppressed.
+On December 23, 2026, the production-only audit reports zero vulnerabilities. The full audit reports advisories in three development-only packages under `web-ext`: `domutils` (six, including [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w)), `parse5` ([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)) and `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). `domutils` stays at 3.2.2 because 4.x removes functions that the current `cheerio` release calls, which stops the Firefox lint. It needs a new `cheerio` release.
+
+A scoped override selects `css-what` 8.1.0 under `web-ext`, which fixes [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4). Remove it when `web-ext` brings in a `cheerio` release that uses `css-what` 8.1.0 or newer.
+
+`node-forge` 1.4.4 fixes [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), reached through development-only `web-ext`, and `cross-spawn` 7.1.2 fixes [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), reached through development-only ESLint. Neither is part of FocusTube's build/lint output or shipped extension. Audit output is not suppressed.
 
 The installed tooling tree fixes [GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q) with `source-map-js` 1.2.2 and [GHSA-pqg4-j6r4-53mv](https://github.com/advisories/GHSA-pqg4-j6r4-53mv) with `shell-quote` 1.11.0. A scoped override selects `fx-runner` 1.7.0 under `web-ext` 10.8.0; this upstream runner release updates the dependency without changing its runtime JavaScript. Remove the override when a compatible `web-ext` release includes that runner. The earlier `image-size` 2.0.4 fix remains in place.
 
